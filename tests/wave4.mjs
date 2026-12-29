@@ -1,3 +1,4 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import http from 'http';import fs from 'fs';import path from 'path';import {spawn} from 'child_process';
 let pass=0,fail=0;const ok=(n,c)=>{c?pass++:fail++;console.log(c?'PASS':'FAIL',n)};
@@ -8,7 +9,7 @@ const mock=http.createServer((req,res)=>{let d='';req.on('data',c=>d+=c);req.on(
  if(req.url.endsWith('/models')){
   if(auth!=='Bearer good-key'&&auth!=='Bearer rotated-key'){res.statusCode=401;res.end(JSON.stringify({error:{message:'invalid api key'}}));return}
   res.end(JSON.stringify({data:[{id:'w4-1',pricing:{prompt:'0',completion:'0'}},{id:'w4-2',pricing:{prompt:'0',completion:'0'}}]}));return}
- if(req.url.endsWith('/update-manifest.json')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:'1.0.0-rc.118'}));return}
+ if(req.url.endsWith('/update-manifest.json')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({version:'1.0.0-rc.119'}));return}
  if(b.model==='always-bad'){res.statusCode=500;res.end(JSON.stringify({error:{message:'boom'}}));return}
  res.setHeader('Content-Type','application/json');
  res.end(JSON.stringify({choices:[{message:{content:'OK '+b.model}}],usage:{prompt_tokens:2,completion_tokens:2,total_tokens:4}}));});});
@@ -21,7 +22,7 @@ fs.writeFileSync('/tmp/nika-home4/.claude/settings.json',JSON.stringify({origina
 const env={...process.env,PORT:'18318',NIKA_DATA:'/tmp/nika-test4',NIKA_CLIENT_HOME:'/tmp/nika-home4',
  NIKA_PRESET_BASE_URL_OVERRIDES:JSON.stringify({groq:`http://127.0.0.1:${mp}/v1`,cerebras:`http://127.0.0.1:${mp}/v1`})};
 const srv=spawn('node',['src/server.js'],{cwd:new URL('..',import.meta.url).pathname,env,stdio:'pipe'});
-await new Promise(r=>setTimeout(r,900));
+await waitHub(srv,18318);
 const B='http://127.0.0.1:18318';const token=fs.readFileSync('/tmp/nika-test4/jael-ai-token.txt','utf8');
 const j=async(p,o={})=>{const r=await fetch(B+p,o);return{r,j:await r.json().catch(()=>({}))}};
 const H={Authorization:'Bearer '+token,'Content-Type':'application/json'};
@@ -132,7 +133,7 @@ let mcpInfo=await j('/mcp');ok('mcp info tools',mcpInfo.j.tools.length===5);
 let mcpNoAuth=await post('/mcp',{jsonrpc:'2.0',id:1,method:'tools/list'},{'Content-Type':'application/json'});
 ok('mcp requires token',mcpNoAuth.j.error?.code===-32001);
 let mcpInit=await post('/mcp',{jsonrpc:'2.0',id:1,method:'initialize',params:{}});
-ok('mcp initialize',mcpInit.j.result.serverInfo.name==='NIKA Hub'&&mcpInit.j.result.serverInfo.version==='1.0.0-rc.118');
+ok('mcp initialize',mcpInit.j.result.serverInfo.name==='NIKA Hub'&&mcpInit.j.result.serverInfo.version==='1.0.0-rc.119');
 let mcpList=await post('/mcp',{jsonrpc:'2.0',id:2,method:'tools/list'});
 ok('mcp tools/list',mcpList.j.result.tools.some(t=>t.name==='nika_chat'));
 let mcpCap=await post('/mcp',{jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'nika_capacity',arguments:{}}});
@@ -149,6 +150,6 @@ ok('ui connect cards',ui.includes('Get free key')&&ui.includes('connectPreset'))
 ok('ui accessibility',ui.includes('Skip to content')&&ui.includes('aria-label')&&ui.includes(':focus-visible'));
 await post('/api/settings',{update_manifest_url:`http://127.0.0.1:${mp}/update-manifest.json`});
 let upd=await j('/api/update/check');
-ok('update check built-in feed, up to date at 1.0.0-rc.118',upd.j.status==='up_to_date'&&upd.j.current==='1.0.0-rc.118'&&upd.j.feed_set===true&&!JSON.stringify(upd.j).includes('NIKA_UPDATE_URL'));
+ok('update check built-in feed, up to date at 1.0.0-rc.119',upd.j.status==='up_to_date'&&upd.j.current==='1.0.0-rc.119'&&upd.j.feed_set===true&&!JSON.stringify(upd.j).includes('NIKA_UPDATE_URL'));
 
 srv.kill();mock.close();console.log(`\nWave4: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

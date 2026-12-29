@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 let pass=0,fail=0;const ok=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+' '+n)};
 const html=fs.readFileSync('public/index.html','utf8'),pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-ok('version 1.0.0-rc.118',pkg.version==='1.0.0-rc.118'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
+ok('version 1.0.0-rc.119',pkg.version==='1.0.0-rc.119'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
 // --- Windows detection: fake win32 home, Claude Desktop only as installed app ---
 const home='/tmp/nika-rc29-home';fs.rmSync(home,{recursive:true,force:true});
 const mk=p=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,'x')};

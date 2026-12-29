@@ -6,7 +6,7 @@ lives here; any developer compiles the production App from this repo.
 Nothing here publishes a release or touches the in-app update (bell) feed
 unless the owner approves that exact version in writing.
 
-Current production version: **1.0.0-rc.118** (see `package.json` — the one
+Current production version: **1.0.0-rc.119** (see `package.json` — the one
 version source of truth; `npm run check-version` fails the build if the
 installer fields or any hardcoded UI version disagree with it).
 

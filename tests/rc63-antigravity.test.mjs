@@ -24,12 +24,12 @@ async function test(name, fn) {
 
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
-await test('version bumped to 1.0.0-rc.118 in package.json & installer.nsi', () => {
+await test('version bumped to 1.0.0-rc.119 in package.json & installer.nsi', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.0.0-rc.118');
+  assert.equal(pkg.version, '1.0.0-rc.119');
   const nsi = read('electron/installer.nsi');
-  assert.ok(nsi.includes('!define APPVERSION "1.0.0-rc.118"'));
-  assert.ok(nsi.includes('VIProductVersion "1.0.0.118"'));
+  assert.ok(nsi.includes('!define APPVERSION "1.0.0-rc.119"'));
+  assert.ok(nsi.includes('VIProductVersion "1.0.0.119"'));
 });
 
 await test('F-01 rc64: console token HttpOnly cookie, never renderer-visible', () => {
@@ -191,7 +191,9 @@ await test('live F-09: GET /app-icon.png and /favicon.ico return 200', async () 
 });
 await test('live F-07/F-11: unapproved terms returns Anthropic error envelope on /v1/messages & annotated /v1/models', async () => {
   const m = await (await fetch(`http://127.0.0.1:${port}/v1/models`, { headers: H })).json();
-  const row = m.data.find(x => x.hub_model_id === 'mockp/m1');
+  assert(!m.data.some(x=>x.hub_model_id==='mockp/m1'));
+    const row=m.claude_discovery.diagnostics.blocked.find(x=>x.model_id==='mockp/m1');
+    assert.equal(row.reason,'provider_terms_not_approved_for_internal');
   assert.equal(row.terms_status, 'public_only');
   assert.equal(row.terms_approved_internal, false);
   const r = await fetch(`http://127.0.0.1:${port}/v1/messages`, {
@@ -216,7 +218,7 @@ await test('live F-06: /v1/messages stream:true emits pure Anthropic SSE', async
   assert.ok(!text.includes('nika.metadata'));
   assert.ok(!text.includes('data: [DONE]'));
 });
-hub.kill('SIGKILL'); upstream.close();
+if(hub.exitCode===null&&hub.signalCode===null)await new Promise(resolve=>{hub.once('exit',resolve);hub.kill('SIGKILL')}); upstream.close();
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\nrc63 full: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

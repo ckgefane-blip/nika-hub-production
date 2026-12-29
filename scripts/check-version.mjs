@@ -1,7 +1,7 @@
 /* R6 version + size guard. Build fails unless ALL FOUR version fields agree:
    package.json version, installer APPVERSION, VIProductVersion and
    VIFileVersion (the last was previously unchecked and could drift alone).
-   VI* are the numeric form: 1.0.0-rc.118 -> 1.0.0.118.
+   VI* are the numeric form: 1.0.0-rc.119 -> 1.0.0.119.
    Size reconcile: ESTIMATEDSIZE_KB must be a positive integer and, when a
    payload is available (argv[2], $NIKA_PAYLOAD_DIR, or dist/win-unpacked
    when present), must equal its measured KiB (du -sk equivalent: allocated

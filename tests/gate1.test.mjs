@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 /* Gate 1 (rc.117 source of truth s6): A-M, mock stand-ins only, no real providers.
    Cloud qwen3-coder-480b (free, 0/0, 128k), local qwen3-coder-30b (local, 128k).
    Both 400 if a tool message does not directly follow its assistant tool call. */
@@ -5,33 +6,68 @@ import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'
 import path from 'node:path'; import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module'; import assert from 'node:assert';
 const require=createRequire(import.meta.url);
-const ROOT=path.join(path.dirname(new URL(import.meta.url).pathname),'..');
+const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {openDb}=require(path.join(ROOT,'src/db.js'));
 const C=require(path.join(ROOT,'src/core.js'));
 const HUB2=require(path.join(ROOT,'src/hub2.js'));
+import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {DatabaseSync} from 'node:sqlite';
+const digest=s=>createHash('sha256').update(s).digest('hex');
+const cases=[];
+async function verifyScreens(){
+ const api=await get('/api/traffic');
+ assert.equal(api.status,200);
+ const traffic=api.json;
+ assert.equal(traffic.recentFailures.count,cases.length);
+ assert.doesNotMatch(JSON.stringify(traffic),/nika_claude_token|gate-cloud-key|gate-local-key|owner@example|PRIVATE KEY|PROVIDER_CANARY/);
+ const db=new DatabaseSync(path.join(data,'nika.db'),{readOnly:true});
+ try {
+  for(const c of cases){
+   const row=db.prepare('SELECT * FROM requests WHERE id=?').get(c.id);
+   const hits=traffic.requests.filter(x=>x.id===c.id);
+   assert.equal(hits.length,1);
+   assert.equal(row.client_http_status,c.http);
+   assert.equal(row.error_code,c.code);
+   assert.equal(hits[0].client_http_status,c.http);
+   assert.equal(hits[0].error_code,c.code);
+   assert.equal(hits[0].safe_reason,c.reason);
+   assert.ok(traffic.recentFailures.rows.some(x=>x.id===c.id));
+   console.log('Client/DB/API',JSON.stringify(c));
+  }
+  const setting=k=>db.prepare('SELECT v FROM settings WHERE k=?').get(k)?.v;
+  const html=require(path.join(ROOT,'src/redesign.js')).render(db,port,setting);
+  fs.writeFileSync(path.join(tmp,'console.html'),html);
+  fs.writeFileSync(path.join(tmp,'capture.json'),JSON.stringify({traffic,cases}));
+ }finally{db.close()}
+ const ui=spawnSync(process.env.AUDIT_PYTHON||'python',[path.join(ROOT,'tests/gate-ui.py'),tmp],{encoding:'utf8',timeout:30000,env:{...process.env,...JSON.parse(process.env.EDGE_LAUNCH_ENV||'{}'),NODE_OPTIONS:'',TEMP:process.env.BROWSER_TEMP||os.tmpdir(),TMP:process.env.BROWSER_TEMP||os.tmpdir()}});
+ console.log(ui.stdout);assert.equal(ui.status,0,ui.stderr?.slice(-580)||String(ui.error));
+}
 const results=[];
 const step=async(id,fn)=>{try{const note=await fn();results.push([id,'PASS',note||'']);
  console.log(id,'PASS',note||'');}catch(e){results.push([id,'FAIL',String(e.message||e).slice(0,600)]);
  console.log(id,'FAIL',String(e.message||e).slice(0,600));}};
 
 function standin(name){
- const st={calls:0,seq:0};
+ const st={calls:0,seq:0,wire:[]};
  const srv=http.createServer((req,res)=>{let b='';req.on('data',c=>b+=c);req.on('end',()=>{
   let j={};try{j=JSON.parse(b||'{}')}catch{}
   const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(obj));};
   if(req.url.endsWith('/models'))return send(200,{data:[{id:j.model||name}]});
   st.calls++;
+  const wire={messages:j.messages,stream:j.stream};st.wire.push(wire);
   const msgs=j.messages||[];
   for(let i=0;i<msgs.length;i++)if(msgs[i].role==='tool'){
    const prev=msgs[i-1];
    const ok=prev&&prev.role==='assistant'&&(prev.tool_calls||[]).some(t=>t.id===msgs[i].tool_call_id);
    if(!ok)return send(400,{error:{message:'tool message does not directly follow its assistant tool call'}});}
   const last=msgs[msgs.length-1];
+  if(last?.content==='reject this synthetic request')return send(422,{error:{message:'PROVIDER_CANARY fake upstream failure'}});
   const wantTool=j.tools&&j.tools.length&&last&&last.role==='user'&&/call (the tool|nika_probe)/i.test(String(last.content||''));
-  if(wantTool){st.seq++;const id='call_'+name+'_'+st.seq;
+  if(wantTool){st.seq++;const id='call_'+name+'_'+st.seq;wire.reply=id;
    return send(200,{choices:[{message:{content:'',tool_calls:[{id,type:'function',
     function:{name:'nika_probe',arguments:'{"ok":true}'}}]},finish_reason:'tool_calls'}],
-    usage:{prompt_tokens:100,completion_tokens:10,total_tokens:110}});}
+    usage:{prompt_tokens:8000,completion_tokens:10,total_tokens:8010}});}
   return send(200,{choices:[{message:{content:'answered by '+name},finish_reason:'stop'}],
    usage:{prompt_tokens:100,completion_tokens:5,total_tokens:105}});});});
  return {srv,st};}
@@ -76,7 +112,7 @@ async function startHub(){
  hub=spawn(process.execPath,[path.join(ROOT,'src/server.js')],
   {env:{...process.env,NIKA_DATA:data,PORT:String(port)},stdio:['ignore','pipe','pipe']});
  hub.stdout.on('data',d=>log+=d);hub.stderr.on('data',d=>log+=d);
- for(let i=0;i<80;i++){try{const r=await fetch(`http://127.0.0.1:${port}/healthz`);if(r.ok)return;}catch{}
+ for(let i=0;i<80;i++){try{const r=await fetch(`http://127.0.0.1:${port}/healthz`);if(r.ok && (await get('/api/menu/state')).json.pid===hub.pid)return;}catch{}
   await new Promise(r=>setTimeout(r,250));}
  throw new Error('hub did not start: '+log.slice(-800));}
 async function stopHub(){if(!hub)return;const h=hub;hub=null;h.kill('SIGTERM');
@@ -142,7 +178,18 @@ try{
   const h2=[...h,asstTool(r1.toolUse.id),
    {role:'user',content:[{type:'tool_result',tool_use_id:r1.toolUse.id,content:'result ok'},
     {type:'text',text:'thanks, continue'}]}];
+  const before=cloud.st.wire.length;
   const r=await msg({messages:h2});assert.equal(r.status,200,r.text.slice(0,400));
+  assert.equal(cloud.st.wire.length,before+1);
+  const id=r1.toolUse.id;
+  const actual=cloud.st.wire.at(-1).messages;
+  assert.deepEqual(actual,[
+    {role:'user',content:'please call the tool'},
+    {role:'assistant',content:null,tool_calls:[{id,type:'function',function:{name:'nika_probe',arguments:'{"ok":true}'}}]},
+    {role:'tool',tool_call_id:id,content:'result ok'},
+    {role:'user',content:'thanks, continue'}]);
+  assert.equal(r.txt,'answered by cloud');
+  console.log('D wire',JSON.stringify(actual));
   return 'tool_result+text 200 txt='+r.txt;});
 
  await step('E',async()=>{
@@ -151,17 +198,31 @@ try{
    assert.equal(r.status,200,'iter '+i+' '+r.text.slice(0,300));assert.ok(r.toolUse,'iter '+i);
    h=[...h,asstTool(r.toolUse.id),userTool(r.toolUse.id,'result '+i),
     {role:'user',content:'please call the tool'}];}
+  const end=await msg({messages:h.slice(0,-1)});
+  assert.equal(end.status,200);assert.equal(end.txt,'answered by cloud');
   const db=openDb(path.join(data,'nika.db'));
   const rows=db.prepare('SELECT id,capabilities FROM models').all();db.close();
   const sizes=rows.map(r=>[r.id,JSON.parse(r.capabilities||'{}').tool_test?.tokens]);
-  assert.ok(sizes.every(([,t])=>+t>=8000),'recorded test size >=8000: '+JSON.stringify(sizes));
+  assert.equal(sizes.length,2);assert.ok(sizes.every(([,t])=>+t>=8000),'recorded test size >=8000: '+JSON.stringify(sizes));
   return '5 tool calls ok sizes='+JSON.stringify(sizes);});
 
  await step('F',async()=>{
-  const r=await msg({system:'x'.repeat(170000),
-   messages:[{role:'user',content:'please call the tool'}]});
-  assert.equal(r.status,200,r.text.slice(0,400));assert.ok(r.toolUse,r.text.slice(0,300));
-  return '170k system tool_use '+r.toolUse.id;});
+  const marked=('BEGIN|'+'ab  cd\tEF\n\n\n'.repeat(16000)).slice(0,169996)+'|END';
+  const pattern=marked.slice(0,85000)+'MIDDLE'+marked.slice(85006);
+  for(const system of ['x'.repeat(170000),pattern]){
+   const before=cloud.st.wire.length;
+   const r=await msg({system,nika:{compress:system===pattern},messages:[{role:'user',content:'please call the tool'}]});
+   assert.equal(r.status,200);assert.ok(r.toolUse);
+   assert.equal(cloud.st.wire.length,before+1);
+   const w=cloud.st.wire.at(-1);
+   assert.equal(w.stream,true);assert.equal(w.reply,r.toolUse.id);
+   const parts=w.messages.filter(m=>m.role==='system');
+   assert.equal(parts.length,1);assert.equal(parts[0].content.length,170000);
+   assert.equal(digest(parts[0].content),digest(system));
+   assert.ok(parts[0].content===system);
+   console.log('F wire',w.reply,parts[0].content.length,digest(parts[0].content));
+  }
+  return 'both full payloads verified';});
 
  await step('G',async()=>{
   await stopHub();await startHub();
@@ -201,34 +262,47 @@ try{
   const t=await post('/api/models/toggle',{model_id:'gatelocal/qwen3-coder-30b',enabled:false});
   assert.equal(t.status,200,JSON.stringify(t.json).slice(0,200));
   const {r,cloudDelta}=await sensitive('contact owner@example.com again');
+  assert.equal(r.status,403);
+  const j=JSON.parse(r.text);assert.equal(j.error.code,'classification_blocked');assert.ok(j.request_id);
+  cases.push({id:j.request_id,http:403,code:j.error.code,reason:'Privacy rules prevent routing this request to an available model.'});
   assert.match(r.text,/classification_blocked/,'expected classification_blocked: '+r.text.slice(0,500));
   assert.equal(cloudDelta,0,'cloud must receive 0');
   return 'classification_blocked status='+r.status+' cloudDelta=0';});
 
  await step('L',async()=>{
-  const ov=await get('/api/redesign/overview').catch(()=>null);
-  const traffic=await get('/api/traffic');
-  const rows=traffic.json.requests||[];
-  const failed=rows.filter(r=>r.status==='blocked'||r.error);
-  assert.ok(failed.length,'failed row recorded');
-  const blob=JSON.stringify(traffic.json);
-  assert.ok(!blob.includes('nika_claude_token')&&!blob.includes('gate-cloud-key'),
-   'no token/key in traffic payload');
-  const uiCore=fs.readFileSync(path.join(ROOT,'public/redesign/app/10-views-core.js'),'utf8');
-  const uiObs=fs.readFileSync(path.join(ROOT,'public/redesign/app/20-views-observe.js'),'utf8');
-  assert.match(uiCore,/recentFailures|failed.*5 \* 60|5 minutes/i,'overview must count recent failures');
-  assert.match(uiObs,/errorCode|error_code/,'live traffic failed row must show error code');
-  return 'failed rows='+failed.length+' overview/traffic UI checks';});
+  await verifyScreens();
+  const early=await msg({model:'auto:nonexistent-gate-test',messages:[{role:'user',content:'hello'}]});
+  assert.equal(early.status,400);
+  const j=JSON.parse(early.text);assert.equal(j.error.code,'unknown_virtual_model');
+  cases.push({id:j.request_id,http:400,code:j.error.code,reason:'The requested routing profile is unknown.'});
+  await verifyScreens();
+  const upstream=await msg({messages:[{role:'user',content:'reject this synthetic request'}]});
+  assert.equal(upstream.status,400);
+  assert.ok(!upstream.text.includes('PROVIDER_CANARY'));
+  const fail=JSON.parse(upstream.text);assert.equal(fail.error.code,'provider_failure');
+  assert.ok(fail.error.attempts.some(a=>a.status===422));
+  cases.push({id:fail.request_id,http:400,code:'provider_failure',reason:'The upstream provider could not complete the request.'});
+  await verifyScreens();
+  return 'fresh Overview and Traffic rendered for 403 and early 400';});
 
  await step('M',async()=>{
+  const before=new DatabaseSync(path.join(data,'nika.db'),{readOnly:true});
+  const checked=JSON.parse(before.prepare("SELECT capabilities FROM models WHERE id='gatecloud/qwen3-coder-480b'").get().capabilities).tool_test;
+  before.close();assert.equal(checked.key_id,'cloud-key');assert.ok(checked.passed&&checked.tokens>=8000);
   const rot=await post('/api/providers/gatecloud/keys/cloud-key/rotate',
    {api_key:'gate-cloud-key-ROTATED-999'});
+  assert.equal(rot.status,200);
   const db=openDb(path.join(data,'nika.db'));
   const row=db.prepare("SELECT capabilities FROM models WHERE id='gatecloud/qwen3-coder-480b'").get();
   db.close();
   const tt=JSON.parse(row.capabilities||'{}').tool_test;
   assert.ok(!tt||tt.key_id!=='cloud-key',
    'old pass must not be copied to new key: '+JSON.stringify(tt)+' rotate='+JSON.stringify(rot.json).slice(0,200));
+  const again=await msg({messages:[{role:'user',content:'hello'}]});
+  assert.equal(again.status,400);
+  const outcome=JSON.parse(again.text);assert.equal(outcome.error.code,'no_eligible_model');
+  cases.push({id:outcome.request_id,http:400,code:'no_eligible_model',reason:'No available model meets the request requirements.'});
+  await verifyScreens();
   return 'rotate status='+rot.status+' tool_test after='+JSON.stringify(tt||null);});
 }finally{await stopHub();cloud.srv.close();local.srv.close();}
 const fails=results.filter(r=>r[1]==='FAIL');

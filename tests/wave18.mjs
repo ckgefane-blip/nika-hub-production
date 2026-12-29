@@ -1,3 +1,4 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import http from 'node:http'; import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -60,7 +61,7 @@ const cwd = new URL('..', import.meta.url).pathname;
 const srv = spawn('node', ['src/server.js'], { cwd,
   env: { ...process.env, PORT: '18348', NIKA_DATA: '/tmp/nika-test18', HOME: '/tmp/nika-test18-home' },
   stdio: 'pipe' });
-await new Promise(r => setTimeout(r, 900));
+await waitHub(srv,18348);
 const B = 'http://127.0.0.1:18348';
 const token = fs.readFileSync('/tmp/nika-test18/jael-ai-token.txt', 'utf8').trim();
 const j = async (p, o = {}) => { const r = await fetch(B + p, o);
@@ -291,7 +292,7 @@ ok('hero chains empty after delete', hero.chains.length === 0);
 // ---- Version (superseded by rc.14, wave19) ----
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const srvSrc = fs.readFileSync('src/server.js', 'utf8');
-ok('version pkg+server agree', pkg.version === '1.0.0-rc.118'
+ok('version pkg+server agree', pkg.version === '1.0.0-rc.119'
   && srvSrc.includes("require('../package.json').version"));
 ok('wave18 test file present', fs.existsSync('tests/wave18.mjs'));
 

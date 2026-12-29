@@ -7,7 +7,7 @@ const ROOT=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..');
 const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 let pass=0,fail=0;
 async function t(n,fn){try{await fn();pass++;console.log('PASS',n)}catch(e){fail++;console.log('FAIL',n,e.message)}}
-await t('version rc67',()=>assert.equal(JSON.parse(read('package.json')).version,'1.0.0-rc.118'));
+await t('version rc67',()=>assert.equal(JSON.parse(read('package.json')).version,'1.0.0-rc.119'));
 await t('electron pops branded window immediately on update start',()=>{
   const m=read('electron/main.js');
   assert.ok(m.includes('function openUpdateWindow()'),'openUpdateWindow');
@@ -60,14 +60,14 @@ try{
   await t('progress endpoint answers pop-up cookie',async()=>{
     const r=await fetch(`http://127.0.0.1:${port}/api/update/progress`,{headers:{Cookie:globalThis.__c}});
     assert.equal(r.status,200);
-    const j=await r.json();assert.equal(j.current,'1.0.0-rc.118');});
+    const j=await r.json();assert.equal(j.current,'1.0.0-rc.119');});
 
   await t('live download progress phases for pop-up (mock feed, slow chunks)',async()=>{
     const payload=Buffer.alloc(2*1024*1024,7);
     const sha=crypto.createHash('sha256').update(payload).digest('hex');
     const feed=http.createServer((req,res)=>{
       if(req.url==='/manifest.json'){res.writeHead(200,{'Content-Type':'application/json'});
-        return res.end(JSON.stringify({version:'1.0.0-rc.119',download_url:`http://127.0.0.1:${feed.address().port}/setup.exe`,sha256:sha,size:payload.length,notes:'mock'}));}
+        return res.end(JSON.stringify({version:'1.0.0-rc.120',download_url:`http://127.0.0.1:${feed.address().port}/setup.exe`,sha256:sha,size:payload.length,notes:'mock'}));}
       res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':payload.length});
       let off=0;const iv=setInterval(()=>{const n=Math.min(256*1024,payload.length-off);
         res.write(payload.subarray(off,off+n));off+=n;
@@ -84,7 +84,10 @@ try{
         seen.push(pr.phase+':'+pr.percent);
         if(pr.phase==='installing')break;
         await new Promise(r2=>setTimeout(r2,100));}
-      const done=await apply;assert.equal(done.status,200,await done.text());
+      const done=await apply;
+      // Windows rejects synthetic non-executable bytes at CreateProcess.
+      if(process.platform==='win32'&&done.status===500)assert.equal((await done.json()).error.code,'launch_failed');
+      else assert.equal(done.status,200,await done.text());
       assert.ok(seen.some(x=>x.startsWith('downloading:')&&!x.endsWith(':0')&&!x.endsWith(':100')),
         'intermediate download percent seen: '+seen.join(' '));
       console.log('  progress seen:',seen.join(' '));

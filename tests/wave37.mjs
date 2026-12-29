@@ -12,7 +12,7 @@ fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(home,{recursive:true,force:
 fs.mkdirSync(home+'/.claude',{recursive:true});
 fs.writeFileSync(home+'/.claude/settings.json','{}');
 const port=18439,base='http://127.0.0.1:'+port;
-const srv=spawn('node',['src/server.js'],{env:{...process.env,NIKA_DATA:dir,NIKA_CLIENT_HOME:home,PORT:String(port),PATH:'/usr/bin:/bin'},stdio:'ignore'});
+const srv=spawn(process.execPath,['src/server.js'],{env:{...process.env,NIKA_DATA:dir,NIKA_CLIENT_HOME:home,PORT:String(port),PATH:'/usr/bin:/bin'},stdio:'ignore'});
 try{for(let i=0;i<60;i++){try{const r=await fetch(base+'/api/clients/auto');if(r.ok)break}catch(e){}await new Promise(r=>setTimeout(r,250))}
  const d=await fetch(base+'/api/clients/auto').then(r=>r.json());
  ok('16 clients Jael first',d.clients.length===16&&d.clients[0].id==='jael-ai'&&d.clients[0].name==='Jael'&&d.clients.some(c=>c.id==='grok-build'));

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 /* R1 credential-bound coding verification + R3 local-only loopback truth.
    Mock/loopback stand-ins only, no real providers.
    R1: runtime success never writes tool_test; Auto coding requires the
@@ -11,7 +12,7 @@ import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'
 import path from 'node:path'; import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module'; import assert from 'node:assert';
 const require = createRequire(import.meta.url);
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { openDb } = require(path.join(ROOT, 'src/db.js'));
 const C = require(path.join(ROOT, 'src/core.js'));
 const HUB2 = require(path.join(ROOT, 'src/hub2.js'));
@@ -83,7 +84,7 @@ function standin(name) {
     if (wantTool) return send(200, { choices: [{ message: { content: '',
       tool_calls: [{ id: 'call_' + name + '_' + st.calls, type: 'function',
         function: { name: 'nika_probe', arguments: '{"ok":true}' } }] },
-      finish_reason: 'tool_calls' }], usage: { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 } });
+      finish_reason: 'tool_calls' }], usage: { prompt_tokens: 8000, completion_tokens: 10, total_tokens: 8010 } });
     return send(200, { choices: [{ message: { content: 'answered by ' + name }, finish_reason: 'stop' }],
       usage: { prompt_tokens: 100, completion_tokens: 5, total_tokens: 105 } }); }); });
   return { srv, st };

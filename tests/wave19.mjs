@@ -1,3 +1,4 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import http from 'node:http'; import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -21,7 +22,7 @@ const cwd = new URL('..', import.meta.url).pathname;
 const srv = spawn('node', ['src/server.js'], { cwd,
   env: { ...process.env, PORT: '18349', NIKA_DATA: '/tmp/nika-test19', HOME: '/tmp/nika-test19-home' },
   stdio: 'pipe' });
-await new Promise(r => setTimeout(r, 900));
+await waitHub(srv,18349);
 const B = 'http://127.0.0.1:18349';
 const j = async (p, o = {}) => { const r = await fetch(B + p, o);
   return { r, j: await r.json().catch(() => ({})) }; };
@@ -128,9 +129,9 @@ ok('i18n playground keys ru', html.includes("label: 'Playground'")
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const srvSrc = fs.readFileSync('src/server.js', 'utf8');
 const nsi = fs.readFileSync('electron/installer.nsi', 'utf8');
-ok('version 1.0.0-rc.118 pkg+server+nsi', pkg.version === '1.0.0-rc.118'
+ok('version 1.0.0-rc.119 pkg+server+nsi', pkg.version === '1.0.0-rc.119'
   && srvSrc.includes("require('../package.json').version")
-  && nsi.includes('1.0.0-rc.118'));
+  && nsi.includes('1.0.0-rc.119'));
 ok('wave19 test file present', fs.existsSync('tests/wave19.mjs'));
 
 console.log(`wave19: ${pass} pass, ${fail} fail`);

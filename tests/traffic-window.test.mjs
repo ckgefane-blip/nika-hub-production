@@ -1,0 +1,36 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const {openDb}=require('../src/db');
+const {recentFailures,describe}=require('../src/traffic');
+const db=openDb(':memory:');
+try{
+ const t=Date.parse('2026-12-29T13:00:00.000Z');
+ const insert=db.prepare('INSERT INTO requests(id,client_id,status,created_at,error) VALUES(?,?,?,?,?)');
+ const add=(id,s,age,client='one')=>insert.run(id,client,s,new Date(t-age).toISOString(),'classification_blocked | eligibility SECRET_MARKER');
+ add('pending','running',10);
+ add('cancel','cancelled',20);
+ add('test','error',10,'coding-tool-test');
+ assert.equal(recentFailures(db,t).count,0);
+ db.prepare("UPDATE requests SET status='ok' WHERE id='pending'").run();
+ assert.equal(recentFailures(db,t).count,0);
+ console.log('PASS running to success, cancelled and diagnostic exclusions');
+ add('boundary','blocked',300000);
+ add('too-old','error',301000);
+ add('future','error',-1);
+ add('one','blocked',299999);
+ add('two','error',100000,'two');
+ for(let i=0;i<550;i++)add('success'+i,'ok',100);
+ const snap=recentFailures(db,t);
+ assert.deepEqual(snap.rows.map(x=>x.id),['two','one']);
+ assert.equal(snap.latestError,'classification_blocked');
+ assert.ok(!JSON.stringify(snap).includes('SECRET_MARKER'));
+ assert.equal(recentFailures(db,t+300001).count,0);
+ console.log('PASS two clients, 550 newer successes, expiry, future exclusion and sanitization');
+ add('long','running',600000);
+ db.prepare("UPDATE requests SET status='error' WHERE id='long'").run();
+ const when=db.prepare("SELECT failed_at FROM requests WHERE id='long'").get().failed_at;
+ assert.ok(when && recentFailures(db,Date.parse(when)).rows.some(x=>x.id==='long'));
+ assert.equal(describe({status:'error',error:'SECRET_MARKER 403'}).error_code,'error');
+ console.log('PASS failure time on completion, unknown error sanitization');
+}finally{db.close()}

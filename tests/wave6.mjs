@@ -1,3 +1,4 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import http from 'http'; import fs from 'fs'; import { spawn } from 'child_process';
 let pass = 0, fail = 0;
@@ -18,7 +19,7 @@ const env = { ...process.env, PORT: '18320', NIKA_DATA: '/tmp/nika-test6',
   NIKA_PRESET_BASE_URL_OVERRIDES: JSON.stringify({ groq: `http://127.0.0.1:${mp}/v1` }) };
 const cwd = new URL('..', import.meta.url).pathname;
 let srv = spawn('node', ['src/server.js'], { cwd, env, stdio: 'pipe' });
-await new Promise(r => setTimeout(r, 900));
+await waitHub(srv,18320);
 const B = 'http://127.0.0.1:18320';
 const j = async (p, o = {}) => { const r = await fetch(B + p, o);
   return { r, j: await r.json().catch(() => ({})) }; };
@@ -41,7 +42,7 @@ ok('wizard skip + step persisted', w.j.skipped === true && w.j.step === 2
   && w.j.completed.includes('welcome'));
 srv.kill(); await new Promise(r => setTimeout(r, 400));
 srv = spawn('node', ['src/server.js'], { cwd, env, stdio: 'pipe' });
-await new Promise(r => setTimeout(r, 900));
+await waitHub(srv,18320);
 w = await j('/api/wizard');
 ok('wizard state survives restart', w.j.skipped === true && w.j.step === 2);
 // reset + full flow: connect -> discover -> add -> test chat -> token -> done

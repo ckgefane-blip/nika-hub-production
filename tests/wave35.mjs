@@ -4,7 +4,7 @@ const require=createRequire(import.meta.url);
 let pass=0,fail=0;const ok=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+' '+n)};
 const legacy='NIKA '+'Studio',legacyId='nika-'+'studio';
 const html=fs.readFileSync('public/index.html','utf8'),pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-ok('version 1.0.0-rc.118',pkg.version==='1.0.0-rc.118'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
+ok('version 1.0.0-rc.119',pkg.version==='1.0.0-rc.119'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
 // Zero legacy name user-facing: UI, server, clients, installer, docs, i18n
 const files=['public/index.html','src/server.js','src/autoclients.js','src/db.js','src/catalog.js',
  'electron/main.js','electron/installer.nsi','package.json','README.md','INSTALL.md',

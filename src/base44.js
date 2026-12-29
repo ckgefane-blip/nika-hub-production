@@ -322,14 +322,7 @@ function liveData(db, port, setting) {
     const s = r ? r.client_http_status : null;
     return Number.isInteger(s) && s >= 100 && s <= 599 ? s : null;
   };
-  const SAFE_WORDS = new Set(['blocked','error','interrupted','cancelled','timeout',
-    'unauthorized','forbidden','not_found','rate_limited','server_restart']);
-  const safeErrorCode = r => {
-    if (!r || r.status === 'ok' || r.status === 'cached' || r.status === 'running') return null;
-    const m = String(r.error || '').match(/^([a-z][a-z0-9_]{2,63})(?=$|[:|])/);
-    if (m && (m[1].includes('_') || SAFE_WORDS.has(m[1]))) return m[1];
-    return SAFE_WORDS.has(r.status) ? r.status : 'error';
-  };
+  const safeErrorCode = r => require('./traffic').describe(r).error_code;
   const activity = q(`SELECT * FROM requests ORDER BY created_at DESC LIMIT 100`).map(r => ({
     id: r.id, at: r.created_at || '',
     t: r.created_at ? new Date(r.created_at).toLocaleTimeString('en-GB') : '', /* rc.113 local time, was UTC slice */
@@ -340,7 +333,7 @@ function liveData(db, port, setting) {
     tokens: (r.tokens_in || 0) + (r.tokens_out || 0),
     cost: r.cost_usd || 0, fallback: !!r.fallback,
     classification: r.classification || null, error: safeErrorCode(r),
-    errorCode: safeErrorCode(r),
+    errorCode: safeErrorCode(r), safeReason: require('./traffic').describe(r).safe_reason,
     path: r.modality === 'embeddings' ? '/v1/embeddings'
       : r.modality && r.modality !== 'chat' ? '/v1/' + r.modality
       : '/v1/chat/completions'

@@ -89,7 +89,7 @@ await t('truncated tool call rejected, coding min output 1024',async()=>{
  assert.equal(FIT.validToolCall({finish_reason:'length',tool_calls:[{function:{name:'nika_probe',arguments:'{"ok":true}'}}]},[{function:{name:'nika_probe'}}]).reason,'truncated_tool_call');});
 await t('empty pool exact message + test cap 10 account-wide',async()=>{
  const src=fs.readFileSync(path.join(ROOT,'src/server.js'),'utf8');
- assert.match(src,/No model has passed the coding tool test yet, so Auto will not guess/);
- assert.match(src,/Test free models for coding \(you start it; preview shows request count first\), or pick a manual model/);
+ assert.match(src,/No eligible coding route/);
+ assert.match(src,/Test free models for coding for exclusions/);
  assert.match(src,/out\.length>=10/);assert.match(src,/rpd\*0\.2/);});
 console.log(pass+' PASS bootstrap-limits');

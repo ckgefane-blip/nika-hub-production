@@ -324,7 +324,7 @@ function banditScore(db,modelId){const m=banditStats(db)[modelId];if(!m||!m.n)re
  const mean=m.a/(m.a+m.b);const ucb=Math.sqrt(2*Math.log(m.n+2)/(m.n)); // exploration bonus
  return (mean-0.5)*40+ucb*10-(m.lat>5000?5:0);}
 function compressMessages(messages){let saved=0;const seen=new Set();
- const out=(messages||[]).map(m=>{if(typeof m.content!=='string')return m;
+ const out=(messages||[]).map(m=>{if(typeof m.content!=='string'||m.role==='tool'||m.role==='system')return m;
   let c=m.content.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
   saved+=Math.max(0,Math.ceil((m.content.length-c.length)/4));return {...m,content:c};})
  .filter(m=>{if(m.role!=='system')return true;const k=hash(String(m.content));if(seen.has(k)){saved+=Math.ceil(String(m.content).length/4);return false}seen.add(k);return true;});

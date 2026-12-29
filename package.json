@@ -1,6 +1,6 @@
 {
   "name": "nika-ai-hub",
-  "version": "1.0.0-rc.118",
+  "version": "1.0.0-rc.119",
   "private": true,
   "description": "NIKA Hub Production \u2014 private AI model gateway by OTSI Ltd",
   "main": "electron/main.js",

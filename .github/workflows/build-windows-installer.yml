@@ -54,6 +54,13 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Prepare isolated Gate 1 Chromium tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/gate"
+          "$RUNNER_TEMP/gate/bin/python" -m pip install playwright==1.52.0
+          "$RUNNER_TEMP/gate/bin/python" -m playwright install --with-deps chromium
+          echo "AUDIT_PYTHON=$RUNNER_TEMP/gate/bin/python" >> "$GITHUB_ENV"
+
       - name: Run application regression suites
         run: |
           set -euo pipefail

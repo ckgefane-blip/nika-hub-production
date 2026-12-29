@@ -1,3 +1,4 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import http from 'node:http'; import fs from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -29,7 +30,7 @@ fs.rmSync('/tmp/nika-test21',{recursive:true,force:true});
 fs.rmSync('/tmp/nika-test21-home',{recursive:true,force:true});
 const cwd=new URL('..',import.meta.url).pathname;
 const srv=spawn('node',['src/server.js'],{cwd,env:{...process.env,PORT:'18349',NIKA_DATA:'/tmp/nika-test21',HOME:'/tmp/nika-test21-home'},stdio:'pipe'});
-await new Promise(r=>setTimeout(r,900));
+await waitHub(srv,18349);
 const B='http://127.0.0.1:18349';
 const token=fs.readFileSync('/tmp/nika-test21/jael-ai-token.txt','utf8').trim();
 const j=async(p,o={})=>{const r=await fetch(B+p,o);return{r,j:await r.json().catch(()=>({}))}};

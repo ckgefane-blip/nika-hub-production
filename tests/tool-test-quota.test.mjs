@@ -17,7 +17,7 @@ const upstream=http.createServer((req,res)=>{let b='';req.on('data',c=>b+=c);req
  res.writeHead(200,{'Content-Type':'application/json'});
  res.end(JSON.stringify({choices:[{message:{content:'',tool_calls:[{id:'c1',type:'function',
   function:{name:'nika_probe',arguments:'{"ok":true}'}}]},finish_reason:'tool_calls'}],
-  usage:{prompt_tokens:100,completion_tokens:10,total_tokens:110}}));});});
+  usage:{prompt_tokens:8000,completion_tokens:10,total_tokens:8010}}));});});
 await new Promise(r=>upstream.listen(0,'127.0.0.1',r));
 const up=`http://127.0.0.1:${upstream.address().port}/v1`;
 {const db=openDb(path.join(data,'nika.db')); const vkey=C.vaultKey(data);
@@ -27,8 +27,8 @@ const up=`http://127.0.0.1:${upstream.address().port}/v1`;
   VALUES('or-key','openrouter','main',?,'free',1,?,'[]',?,1,?)`).run(C.enc(vkey,'test-key-123456'),now,now,now);
  for(let i=0;i<12;i++)
   db.prepare(`INSERT INTO models(id,provider_id,upstream_id,display_name,capacity_class,context_limit,capabilities,approved,enabled,quality,speed,reliability,price_in,price_out,source,modality,created_at)
-   VALUES(?,?,?,?, 'free',128000,'{"tools":true}',1,1,50,50,50,0,0,'test','chat',?)`)
-   .run(`openrouter/m${i}:free`,'openrouter',`m${i}:free`,`m${i}:free`,now);
+   VALUES(?,?,?,?, 'free',128000,'{"tools":true,"limits":{"tpm":100000}}',1,1,50,50,50,0,0,'test','chat',?)`)
+   .run(`openrouter/qwen3-coder-480b-m${i}:free`,'openrouter',`qwen3-coder-480b-m${i}:free`,`qwen3-coder-480b-m${i}:free`,now);
  HUB2.ensureSchema(db); HUB2.approveTerms(db,'openrouter',true,'owner');
  const set=db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)');
  set.run('watch_catalog','0');set.run('watch_provider_models','0');set.run('watch_official_pages','0');

@@ -61,42 +61,32 @@ function brainCardHtml() {
    suppresses "All systems nominal". */
 function recentFailureRows() {
   const now = Date.now()
-  const byId = new Map()
-  const add = (r) => {
-    if (!r || !r.at) return
-    const t = Date.parse(r.at)
-    if (!t || t < now - 5 * 60 * 1000 || t > now) return
-    byId.set(r.id || r.at + '|' + (r.error || ''), r)
-  }
-  ;((D.recentFailures && D.recentFailures.rows) || []).forEach(add)
-  ;(state.activity || []).filter((a) => a.status >= 400).forEach(add)
-  return [...byId.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  return (D.recentFailures?.rows || []).filter(r => {
+    const age = now - Date.parse(r.at)
+    return age >= 0 && age < 300000
+  })
 }
 let overviewFailureRefreshBusy = false
-function refreshOverviewFailures() {
-  if (typeof hubGet !== 'function' || overviewFailureRefreshBusy) return
-  if (typeof document !== 'undefined' && document.hidden) return
+async function refreshOverviewFailures() {
+  if (overviewFailureRefreshBusy || document.hidden || state.page !== 'overview') return
   overviewFailureRefreshBusy = true
-  const before = recentFailureRows().length
-  hubGet('/api/traffic').then((r) => {
-    if (!r || !Array.isArray(r.requests)) return
-    if (!D.recentFailures) D.recentFailures = { count: 0, windowMinutes: 5, rows: [] }
-    const known = new Set((D.recentFailures.rows || []).map((x) => x.id))
-    for (const x of r.requests) {
-      if (x.status === 'ok' || x.status === 'cached' || known.has(x.id)) continue
-      D.recentFailures.rows.push({ id: x.id, at: x.created_at || '',
-        error: x.error || null, status: x.status || '' })
-    }
-    const now = Date.now()
-    D.recentFailures.rows = D.recentFailures.rows.filter(
-      (x) => Date.parse(x.at) >= now - 5 * 60 * 1000)
-    D.recentFailures.count = recentFailureRows().length
-    if (state.page === 'overview' && D.recentFailures.count !== before
-        && typeof paint === 'function') paint()
-  }).catch(() => {}).finally(() => { overviewFailureRefreshBusy = false })
+  const previous = JSON.stringify(D.recentFailures?.rows)
+  const unavailable = D.recentFailures?.unavailable
+  try {
+    const r = await hubGet('/api/traffic')
+    if (!Array.isArray(r?.recentFailures?.rows)) throw Error('Missing failure snapshot')
+    D.recentFailures = r.recentFailures
+  } catch {
+    D.recentFailures = {...D.recentFailures, unavailable:true}
+  } finally {
+    overviewFailureRefreshBusy = false
+  }
+  if (state.page === 'overview' && (previous !== JSON.stringify(D.recentFailures.rows) ||
+      Boolean(unavailable) !== Boolean(D.recentFailures.unavailable))) paint()
 }
-if (typeof setInterval === 'function')
-  setInterval(() => { if (state.page === 'overview') refreshOverviewFailures() }, 15000)
+setInterval(refreshOverviewFailures, 15000)
+window.addEventListener('focus', refreshOverviewFailures)
+document.addEventListener('visibilitychange', refreshOverviewFailures)
 
 function viewOverview() {
   const stat = D.stats || {}
@@ -123,11 +113,12 @@ function viewOverview() {
     return rank(a.status) - rank(b.status)
   })
   const attention = []
+  if (D.recentFailures?.unavailable) attention.push('<div class="panel-pad">Recent request status unavailable</div>')
   if (recentFailures.length)
     attention.push(`<button type="button" class="attention-item" data-act="go" data-page="traffic">
       <span class="attention-ico warn">${icon('alert', 14)}</span>
       <span data-s="min-width:0"><span class="attention-title">${recentFailureCount} client request${recentFailureCount===1?'':'s'} failed in the last 5 minutes</span>
-      <span class="attention-desc">Latest: ${esc(String(recentFailures[0].error||recentFailures[0].status||'failed').slice(0,120))}</span></span>
+      <span class="attention-desc">Latest: ${esc(String(recentFailures[0].safe_reason||recentFailures[0].error||recentFailures[0].status||'failed').slice(0,120))}</span></span>
       <span class="attention-arrow">${icon('chevronRight', 15)}</span></button>`)
   if (limited.length)
     attention.push(`<button type="button" class="attention-item" data-act="open-provider" data-id="${limited[0].id}">
@@ -174,7 +165,7 @@ function viewOverview() {
       <button type="button" class="btn btn-primary" data-act="open-connect">${icon('plus', 15)} Add provider</button></div>
     </div>
     <div class="status-strip${recentFailureCount || healthWarn || connected.length === 0 ? ' warn' : ''}" role="status">${dot(recentFailureCount || healthWarn || connected.length === 0 ? 'warn' : state.providers.length === 0 ? '' : 'ok', true)}
-      ${recentFailureCount
+      ${D.recentFailures?.unavailable ? '<strong>Recent request status unavailable</strong>' : recentFailureCount
         ? `<strong>${recentFailureCount} recent failure${recentFailureCount===1?'':'s'}.</strong><span>Client requests failed in the last 5 minutes; see Needs attention.</span><span class="strip-meta">Gateway ${window.__HUB_VERSION__ || ''}</span><button type="button" class="btn" data-act="go" data-page="traffic">View live traffic</button>`
         : state.providers.length === 0
         ? `<strong>No provider connected.</strong><span>Add a provider and the Hub will start routing through it.</span><span class="strip-meta">Gateway ${window.__HUB_VERSION__ || ''}</span><button type="button" class="btn" data-act="open-connect">Add provider</button>`

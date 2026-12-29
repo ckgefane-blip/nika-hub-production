@@ -13,7 +13,7 @@ udb.close();
 // UI: Settings Reset app to default is wired (typed confirm -> POST -> reload, Cancel clears).
 const _htmlSrc=fs.readFileSync('public/index.html','utf8');
 ok('settings reset-to-default UI wired',_htmlSrc.includes('Reset app to default')&&_htmlSrc.includes("api('/api/reset-to-default'")&&_htmlSrc.includes("confirm:'RESET TO DEFAULT'")&&_htmlSrc.includes('location.reload()')&&_htmlSrc.includes('resetAppCancel'));
-ok('version 1.0.0-rc.118',JSON.parse(fs.readFileSync('package.json','utf8')).version==='1.0.0-rc.118'&&fs.readFileSync('electron/installer.nsi','utf8').includes('1.0.0-rc.118'));
+ok('version 1.0.0-rc.119',JSON.parse(fs.readFileSync('package.json','utf8')).version==='1.0.0-rc.119'&&fs.readFileSync('electron/installer.nsi','utf8').includes('1.0.0-rc.119'));
 // Mock upstream: Google-shaped model list; bad-1 = generic payload 400.
 const mock=http.createServer((req,res)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>{
  let b={};try{b=JSON.parse(d||'{}')}catch{}

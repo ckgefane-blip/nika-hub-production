@@ -10,7 +10,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const LIFE = require('../src/lifecycle.js');
 
-const file = path.join('/tmp', 'nika-lifecycle-' + process.pid + '.db');
+const file = path.join(require('node:os').tmpdir(), 'nika-lifecycle-' + process.pid + '.db');
 try { fs.unlinkSync(file); } catch {}
 const db = new DatabaseSync(file);
 db.exec(`

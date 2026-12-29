@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NIKA Hub</title>
-<link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.0.0-rc.118">
-<link rel="icon" type="image/png" sizes="1024x1024" href="/favicon.png?v=1.0.0-rc.118">
-<link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=1.0.0-rc.118">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.0.0-rc.118">
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=1.0.0-rc.119">
+<link rel="icon" type="image/png" sizes="1024x1024" href="/favicon.png?v=1.0.0-rc.119">
+<link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v=1.0.0-rc.119">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1.0.0-rc.119">
 <script>/* rc.21 theme migration: LIGHT is default on fresh AND upgrade.
    A stale dark/system value from an older version must never override it.
    Dark/System honoured only if explicitly chosen in rc.21+ (marker set
@@ -22,7 +22,7 @@
 }catch(e){}
  document.documentElement.dataset.theme=t;
  document.documentElement.dataset.themeChoice=choice;
- document.documentElement.dataset.appVersion='1.0.0-rc.118';})();</script>
+ document.documentElement.dataset.appVersion='1.0.0-rc.119';})();</script>
 
 <script>/* Admin auth: same-origin console token injected by the Hub server
    into this page only; sent as a custom header on /api/ calls (CSRF-safe). */
@@ -2064,7 +2064,7 @@ details.rc34-depth>summary{cursor:pointer;font-weight:600;padding:12px 4px;color
  <div class="brand"><img id="brandlogo" src="/logo-light.png" alt="NIKA Hub"></div>
  <div class="brandsub">PRIVATE AI GATEWAY</div>
  <nav id="groups" aria-label="Console pages"></nav>
- <div class="sidefoot" id="sidefoot"><span class="dotline">●</span> Local installation<br>NIKA HUB v1.0.0-rc.118<br>Publisher: OTSI Ltd<br>Owner: <b>Awore</b><br><span class="src">Loopback 127.0.0.1 · no telemetry</span></div>
+ <div class="sidefoot" id="sidefoot"><span class="dotline">●</span> Local installation<br>NIKA HUB v1.0.0-rc.119<br>Publisher: OTSI Ltd<br>Owner: <b>Awore</b><br><span class="src">Loopback 127.0.0.1 · no telemetry</span></div>
 </aside>
 <div class="contentcol">
 <header class="topbar">
@@ -2333,7 +2333,7 @@ function uploadAvatar(input){const f=input.files&&input.files[0];input.value='';
  img.src=reader.result;};
  reader.onerror=()=>toast('That image could not be read');
  reader.readAsDataURL(f);}
-function paintSidefoot(){const e=document.getElementById('sidefoot');if(e)e.innerHTML='<span class="dot ok"></span> '+'Local installation'+'<br>NIKA HUB v1.0.0-rc.118<br>Publisher: OTSI Ltd<br>'+'Owner: '+esc(ownerProfile.name||'Awore')}
+function paintSidefoot(){const e=document.getElementById('sidefoot');if(e)e.innerHTML='<span class="dot ok"></span> '+'Local installation'+'<br>NIKA HUB v1.0.0-rc.119<br>Publisher: OTSI Ltd<br>'+'Owner: '+esc(ownerProfile.name||'Awore')}
 function toggleGroup(g){window._openGroups=window._openGroups||new Set();const cur=(PAGES.find(n=>n[1].includes(page))||[])[0];
  if(window._openGroups.has(g))window._openGroups.delete(g);else window._openGroups.add(g);drawNav()}
 const SVGIC={term:'<path d="m4 6 5 5-5 5M12 17h8"/>',home:'<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/>',traffic:'<path d="M5 20V10M12 20V4M19 20v-7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',shuffle:'<path d="M4 6h4l8 12h4M4 18h4l2.5-3.8M13.5 9.8 16 6h4"/><path d="m17 3 3 3-3 3M17 15l3 3-3 3"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5a3.5 3.5 0 0 1 0 6.6M18.5 15c1.7.8 2.5 2.4 2.5 5"/>',shield:'<path d="M12 3 5 5.5V11c0 4.6 3 8.4 7 10 4-1.6 7-5.4 7-10V5.5Z"/><path d="m9 12 2 2 4-4"/>',box:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',doc:'<path d="M7 3h7l4 4v14H7Z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',link:'<path d="M10 14a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>',bell:'<path d="M18 16H6c1.5-1.7 2-3.5 2-6a4 4 0 0 1 8 0c0 2.5.5 4.3 2 6Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',key:'<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M17 6l3 3M14.5 8.5l2.5 2.5"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',play:'<path d="m7 5 12 7-12 7Z"/>',pause:'<path d="M8 5v14M16 5v14"/>',flask:'<path d="M10 3h4M11 3v6l-5.5 9A2.4 2.4 0 0 0 7.6 21h8.8a2.4 2.4 0 0 0 2.1-3L13 9V3"/><path d="M8 15h8"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',heart:'<path d="M12 20.5S3.5 15.5 3.5 9.3A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 3.3c0 6.2-8.5 11.2-8.5 11.2Z"/>',gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',cube:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',layers:'<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'};
@@ -2393,7 +2393,7 @@ function paintPills(){const paused=hubState.external_routing_paused;
   acts.innerHTML=`<select aria-label="Time window" onchange="window._relHours=+this.value;render()" style="min-height:38px;border-radius:7px">
    ${[[1,'Last 1 hour'],[6,'Last 6 hours'],[24,'Last 24 hours'],[72,'Last 3 days'],[168,'Last 7 days']].map(([v,l])=>`<option value="${v}" ${h===v?'selected':''}>${l}</option>`).join('')}</select>
    <button class="btn" onclick="render()">${svgIc('refresh')} Refresh</button>`;}
- else if(page==='Settings & System')acts.innerHTML=`<span class="src" style="text-align:right">NIKA Hub v1.0.0-rc.118 · OTSI Ltd<br><span class="p13-st ok"><i></i>Signed updates: ${hubState.update_feed?'feed set':'not set'}</span></span>`;
+ else if(page==='Settings & System')acts.innerHTML=`<span class="src" style="text-align:right">NIKA Hub v1.0.0-rc.119 · OTSI Ltd<br><span class="p13-st ok"><i></i>Signed updates: ${hubState.update_feed?'feed set':'not set'}</span></span>`;
  else acts.innerHTML='';}
 async function refreshState(){try{const o=await api('/api/overview');
  hubState={loaded:true,external_routing_paused:!!o.external_routing_paused,paid_ceiling_usd:o.paid_ceiling_usd,proposals:o.proposals,degraded_mode:!!o.degraded_mode,update_feed:!!o.update_feed};
@@ -5432,7 +5432,7 @@ async function renderNow(){const _seq=++_renderSeq,_page=page;const el=document.
      <div style="margin-top:14px"><button class="btn" onclick="downloadApi('/api/diagnostics/bundle','nika-diagnostics.json')">${svgIc('book')} Generate diagnostic bundle</button></div></section>
    </div>
    <div class="p13-below">
-    <section class="card p13-card" id="set-general"><div class="sec-head"><span class="sic">${svgIc('gear')}</span><div><h3>General · Appearance &amp; profile</h3><div class="src">Theme, language and your owner profile on this PC.</div><div class="src">About: <b>NIKA Hub</b> v1.0.0-rc.118 · Publisher <b>OTSI Ltd</b></div></div></div>
+    <section class="card p13-card" id="set-general"><div class="sec-head"><span class="sic">${svgIc('gear')}</span><div><h3>General · Appearance &amp; profile</h3><div class="src">Theme, language and your owner profile on this PC.</div><div class="src">About: <b>NIKA Hub</b> v1.0.0-rc.119 · Publisher <b>OTSI Ltd</b></div></div></div>
      <div class="p13-2col">
       <label class="p13-field">Theme<select id="themesel" aria-label="Theme" onchange="setTheme(this.value)">
        <option value="light" ${themeChoice==='light'?'selected':''}>Light (default)</option>
@@ -5461,7 +5461,7 @@ async function renderNow(){const _seq=++_renderSeq,_page=page;const el=document.
       <button class="btn sm" onclick="reopenWizard()">Run setup wizard again</button></div>
      <div class="row" style="margin-top:12px"><label><input type="checkbox" ${S.degraded_mode==='1'?'checked':''} onchange="setDegraded(this.checked)" style="width:16px;height:16px;vertical-align:-3px"> Degraded mode</label>
       <label><input type="checkbox" ${S.compression==='1'?'checked':''} onchange="toggleCompression(this.checked)" style="width:16px;height:16px;vertical-align:-3px"> Context compression</label></div></section>
-    <section class="card p13-card" id="set-updates"><div class="sec-head"><span class="sic">${svgIc('refresh')}</span><div><h3>Updates</h3><div class="src">Signed updates: ${S.update_manifest_url?'feed set':'not set'} · Current version: 1.0.0-rc.118</div></div></div>
+    <section class="card p13-card" id="set-updates"><div class="sec-head"><span class="sic">${svgIc('refresh')}</span><div><h3>Updates</h3><div class="src">Signed updates: ${S.update_manifest_url?'feed set':'not set'} · Current version: 1.0.0-rc.119</div></div></div>
      <p class="note">Paste the URL of a small JSON manifest — {"version":"1.0.1","url":"https://…/NIKA-Hub-Setup.exe","notes":"what changed"} — then save and check. Nothing downloads automatically; you install releases yourself, data preserved.</p>
      <div class="row"><input id="updurl" placeholder="https://example.com/nika-hub-update.json" value="${esc(S.update_manifest_url||'')}" style="flex:1;min-width:200px">
       <button class="btn sm" onclick="saveUpdFeed()">Save update feed</button><button class="btn sm pri" onclick="upd()">Check for updates</button></div>

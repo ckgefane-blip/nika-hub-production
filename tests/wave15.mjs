@@ -39,5 +39,5 @@ ok('installer language dialog',nsi.includes('MUI_LANGDLL_DISPLAY'));
 ok('installer writes language file+registry',nsi.includes('installer-language.txt')&&nsi.includes('InstallerLanguage'));
 ok('Yoruba LangStrings',nsi.includes('LANG_YORUBA')&&nsi.includes('Bẹ̀rẹ̀ NIKA Hub'));
 ok('Russian LangStrings',nsi.includes('LANG_RUSSIAN')&&nsi.includes('Запустить NIKA Hub'));
-ok('version pkg 1.0.0-rc.118 + installer APPVERSION exact',JSON.parse(fs.readFileSync('package.json','utf8')).version==='1.0.0-rc.118'&&nsi.includes('!define APPVERSION "1.0.0-rc.118"'));
+ok('version pkg 1.0.0-rc.119 + installer APPVERSION exact',JSON.parse(fs.readFileSync('package.json','utf8')).version==='1.0.0-rc.119'&&nsi.includes('!define APPVERSION "1.0.0-rc.119"'));
 console.log(`wave15: ${pass}/${pass+fail}`);process.exit(fail?1:0);

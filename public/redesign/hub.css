@@ -4046,6 +4046,11 @@ tr:focus-within .row-actions,
   font-size: var(--fs-body);
   animation: feedIn 0.3s ease;
 }
+.feed-row .req-status {display:block;min-width:0;max-width:34em;overflow-wrap:anywhere;white-space:normal}
+@media (max-width:1100px) {
+  .feed-row {grid-template-columns:62px minmax(0,1fr) auto}
+  .feed-row .req-status {grid-row:2;grid-column:1/-1;max-width:none}
+}
 .feed-row:first-child {
   border-top: 0;
 }

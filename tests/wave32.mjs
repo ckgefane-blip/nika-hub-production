@@ -1,7 +1,7 @@
 import fs from 'node:fs';import {spawn} from 'node:child_process';
 let pass=0,fail=0;const ok=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+' '+n)};
 const html=fs.readFileSync('public/index.html','utf8'),pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-ok('version 1.0.0-rc.118',pkg.version==='1.0.0-rc.118'&&fs.readFileSync('electron/installer.nsi','utf8').includes('1.0.0-rc.118'));
+ok('version 1.0.0-rc.119',pkg.version==='1.0.0-rc.119'&&fs.readFileSync('electron/installer.nsi','utf8').includes('1.0.0-rc.119'));
 ok('bulk UI buttons',html.includes('Add all recommended')&&html.includes('Add all free')&&html.includes('Add selected')&&html.includes('Dismiss selected')&&html.includes('Select recommended'));
 ok('bulk UI filters+checkbox+progress',html.includes('All providers')&&html.includes('All modalities')&&html.includes('discToggle')&&html.includes('bulk-progress')&&html.includes('Bulk '));
 ok('auth help hidden until failure',html.includes('id="addprov-authhelp" hidden')&&html.includes("ah.hidden=!!r.ok"));

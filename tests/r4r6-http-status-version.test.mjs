@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 /* R4: actual client HTTP status persisted nullable; mappers never invent
    200/403/499/500 or scrape a status/reason out of free-text errors.
    R6: numeric rc ordering; 4-field version guard; EstimatedSize reconcile. */
@@ -5,7 +6,7 @@ import assert from 'node:assert'; import fs from 'node:fs'; import os from 'node
 import path from 'node:path'; import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); console.log('PASS', m); n++; };
 
@@ -125,7 +126,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nika-r4r6-'));
   const payload = path.join(tmp, 'win-unpacked');
   fs.mkdirSync(payload, { recursive: true });
   fs.writeFileSync(path.join(payload, 'app.bin'), Buffer.alloc(300000, 7));
-  const measured = +execFileSync('du', ['-sk', payload], { encoding: 'utf8' }).split(/\s+/)[0];
+  const measured = process.platform === 'win32'
+    ? Math.round([payload,path.join(payload,'app.bin')].reduce((sum,f)=>{
+        const s=fs.statSync(f);return sum+(s.blocks>0?s.blocks*512:s.size)
+      },0)/1024)
+    : +execFileSync('du', ['-sk', payload], { encoding: 'utf8' }).split(/\s+/)[0];
   const sized = kb => nsi0.replace(/!define ESTIMATEDSIZE_KB \d+/, '!define ESTIMATEDSIZE_KB ' + kb);
   ok(run(pkg0, sized(measured), [payload]).status === 0,
      'size reconciles when ESTIMATEDSIZE_KB == measured payload KiB (' + measured + ')');

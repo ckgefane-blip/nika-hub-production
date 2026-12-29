@@ -33,7 +33,7 @@ ok('only hidden reg.exe, cached 4 queries',
  &&auto.includes('registryTexts()')
  &&(auto.match(/execFileSync\(/g)||[]).length===1);
 ok('electron spawns only hidden gateway utility process',main.includes('utilityProcess.fork(entry')&&main.includes("stdio:'pipe'")&&!/spawn\(|execFile|exec\(/.test(main));
-ok('version 1.0.0-rc.118',pkg.version==='1.0.0-rc.118'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
+ok('version 1.0.0-rc.119',pkg.version==='1.0.0-rc.119'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
 ok('kpi clickable hover focus keyboard',
  html.includes('.kpi-click:hover')&&html.includes('.kpi-click:focus-visible')
  &&html.includes("el.setAttribute('tabindex','0')")&&html.includes("el.setAttribute('role','button')")

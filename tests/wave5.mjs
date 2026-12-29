@@ -1,3 +1,4 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import http from 'http';import fs from 'fs';import {spawn} from 'child_process';import {createRequire} from 'module';
 const W5=createRequire(import.meta.url)('../src/wave5.js');
@@ -26,7 +27,7 @@ fs.rmSync('/tmp/nika-test5',{recursive:true,force:true});
 const env={...process.env,PORT:'18319',NIKA_DATA:'/tmp/nika-test5',
  NIKA_PRESET_BASE_URL_OVERRIDES:JSON.stringify({groq:`http://127.0.0.1:${mp}/v1`})};
 const srv=spawn('node',['src/server.js'],{cwd:new URL('..',import.meta.url).pathname,env,stdio:'pipe'});
-await new Promise(r=>setTimeout(r,900));
+await waitHub(srv,18319);
 const B='http://127.0.0.1:18319';const token=fs.readFileSync('/tmp/nika-test5/jael-ai-token.txt','utf8');
 const j=async(p,o={})=>{const r=await fetch(B+p,o);return{r,j:await r.json().catch(()=>({}))}};
 const H={Authorization:'Bearer '+token,'Content-Type':'application/json'};

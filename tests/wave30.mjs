@@ -2,7 +2,7 @@ import fs from 'node:fs';import http from 'node:http';import {spawn} from 'node:
 let pass=0,fail=0;const ok=(n,c)=>{if(c){pass++;console.log('PASS',n)}else{fail++;console.log('FAIL',n)}};
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const pkg=JSON.parse(read('package.json')),srv=read('src/server.js'),main=read('electron/main.js'),nsi=read('electron/installer.nsi'),html=read('public/index.html');
-ok('version 1.0.0-rc.118 pkg+server+nsi+visible',pkg.version==='1.0.0-rc.118'&&srv.includes("require('../package.json').version")&&nsi.includes('!define APPVERSION "1.0.0-rc.118"')&&read('public/redesign/template.html').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&read('src/redesign.js').includes("replaceAll('__NIKA_VERSION__', VERSION"));
+ok('version 1.0.0-rc.119 pkg+server+nsi+visible',pkg.version==='1.0.0-rc.119'&&srv.includes("require('../package.json').version")&&nsi.includes('!define APPVERSION "1.0.0-rc.119"')&&read('public/redesign/template.html').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&read('src/redesign.js').includes("replaceAll('__NIKA_VERSION__', VERSION"));
 ok('single instance focuses existing',main.includes('requestSingleInstanceLock')&&main.includes("second-instance',(e,argv)")&&main.includes('--quit-for-update')&&main.includes('openConsole();}'));
 ok('shell follows dynamic URL + friendly fallback dialog',main.includes('let URL=')&&main.includes('info.fallback')&&main.includes('already in use')&&main.includes('could not start'));
 ok('no unhandled listen crash path',srv.includes('listenResilient')&&srv.includes('hub-endpoint.json')&&!srv.includes("server.listen(port,'127.0.0.1'"));
@@ -42,6 +42,6 @@ const code=await new Promise(r=>child.on('close',r));
 ok('full Hub start survives occupied preferred port',code===0&&out.includes('"fallback":true'));
 const ep=JSON.parse(fs.readFileSync(data+'/hub-endpoint.json','utf8'));
 ok('endpoint published dynamic port + fallback flag',ep.port!==bp&&ep.fallback===true&&ep.preferred_port===bp&&ep.url.endsWith(':'+ep.port));
-ok('healthz reports 1.0.0-rc.118 + real port',out.includes('"version":"1.0.0-rc.118"'));
+ok('healthz reports 1.0.0-rc.119 + real port',out.includes('"version":"1.0.0-rc.119"'));
 blocker.close();
 console.log(`wave30 ${pass} PASS ${fail} FAIL`);process.exit(fail?1:0);

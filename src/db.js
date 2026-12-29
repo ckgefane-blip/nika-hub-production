@@ -52,8 +52,14 @@ for(const [table,col] of [['models','modality TEXT'],
  // R4: the ACTUAL HTTP status returned to the client, persisted by the
  // server at response time. Nullable, no default: legacy/running rows are
  // Unknown (NULL) and must never be backfilled by scraping error text.
+ ['requests','failed_at TEXT'],['requests','error_code TEXT'],
  ['requests','client_http_status INTEGER CHECK(client_http_status IS NULL OR (client_http_status>=100 AND client_http_status<=599))']])
  try{db.exec('ALTER TABLE '+table+' ADD COLUMN '+col)}catch(e){}
+db.exec(`CREATE TRIGGER IF NOT EXISTS request_failure_time AFTER UPDATE OF status ON requests
+ WHEN NEW.status IN ('error','blocked','interrupted') AND NEW.status!=OLD.status
+ BEGIN UPDATE requests SET failed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=NEW.id; END;
+ CREATE INDEX IF NOT EXISTS recent_request_errors ON requests(COALESCE(failed_at,created_at))
+ WHERE status IN ('blocked','error','interrupted');`);
 // rc.30 rename: the native client is Jael (was seeded under a legacy id).
 // Migrate the existing row + tokens/history so nothing is lost on upgrade.
 {const legacy='nika-'+'studio';

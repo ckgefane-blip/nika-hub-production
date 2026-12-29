@@ -403,12 +403,12 @@ function buildHubData(db, port, setting) {
        the attention line read them; dropping them hid every failure. */
     at: str(r.at),
     error: r.error ? str(r.error).slice(0, 300) : null,
-    errorCode: str(r.errorCode) || null,
+    errorCode: str(r.errorCode) || null, safeReason: r.safeReason || null, rawStatus: r.rawStatus,
     t: str(r.t),
     requested: str(r.requested),
     model: str(r.model),
     provider: str(r.provider),
-    status: num(r.status),
+    status: r.status == null ? null : num(r.status),
     latency: num(r.latency),
     tokens: num(r.tokens),
     path: str(r.path),
@@ -679,30 +679,8 @@ function buildHubData(db, port, setting) {
     voice: [], dormant: null,
   };
 
-  /* R5: rolling 5-minute client-failure count, queried directly with
-     NO row limit — independent of the activity list (LIMIT 100) and of
-     any recent-requests slice, so newer successes can never push
-     failures out of the count. Rows carry id/at/error so the page can
-     roll the window forward and merge refreshes without recounting. */
-  const recentFailures = safe(() => {
-    const nowMs = Date.now();
-    const rows = db.prepare(`SELECT id,created_at at,error,status
-      FROM requests
-      WHERE status NOT IN ('ok','cached')
-        AND datetime(created_at) >= datetime(?)
-        AND datetime(created_at) <= datetime(?)
-      ORDER BY created_at DESC`)
-      .all(new Date(nowMs - 5 * 60 * 1000).toISOString(),
-           new Date(nowMs).toISOString())
-      .map((r) => ({ id: str(r.id), at: str(r.at),
-        error: r.error ? str(r.error).slice(0, 300) : null,
-        status: str(r.status) }));
-    return { count: rows.length, windowMinutes: 5, rows,
-      latestAt: rows.length ? rows[0].at : null,
-      latestError: rows.length ? rows[0].error : null,
-      asOf: new Date(nowMs).toISOString() };
-  }, { count: 0, windowMinutes: 5, rows: [], latestAt: null,
-       latestError: null, asOf: null });
+  const recentFailures = safe(() => require('./traffic').recentFailures(db),
+    {unavailable:true,count:0,rows:[]});
 
   return {
     recentFailures,

@@ -1,3 +1,4 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import fs from 'fs'; import http from 'http'; import { spawn } from 'child_process';
 let pass = 0, fail = 0;
@@ -6,7 +7,7 @@ fs.rmSync('/tmp/nika-test7', { recursive: true, force: true });
 const cwd = new URL('..', import.meta.url).pathname;
 const srv = spawn('node', ['src/server.js'], { cwd,
   env: { ...process.env, PORT: '18321', NIKA_DATA: '/tmp/nika-test7' }, stdio: 'pipe' });
-await new Promise(r => setTimeout(r, 900));
+await waitHub(srv,18321);
 const B = 'http://127.0.0.1:18321';
 const j = async (p, o = {}) => { const r = await fetch(B + p, o);
   return { r, j: await r.json().catch(() => ({})) }; };

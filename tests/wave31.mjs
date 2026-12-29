@@ -4,7 +4,7 @@ let pass=0,fail=0;const ok=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')
 const {openDb}=require('../src/db.js');const AC=require('../src/autoclients.js');
 const html=fs.readFileSync('public/index.html','utf8'),srv=fs.readFileSync('src/server.js','utf8');
 const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-ok('version 1.0.0-rc.118',pkg.version==='1.0.0-rc.118'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
+ok('version 1.0.0-rc.119',pkg.version==='1.0.0-rc.119'&&fs.readFileSync('public/redesign/template.html','utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync('src/redesign.js','utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
 const rec=AC.RECOMMENDED_PROVIDERS;
 ok('recommended free five with official key urls',rec.map(p=>p.id).join(',')==='google,groq,openrouter,mistral,cerebras'&&rec.every(p=>p.get_key_url.startsWith('https://')));
 const home=fs.mkdtempSync(path.join(os.tmpdir(),'nika-home31-')),data=fs.mkdtempSync(path.join(os.tmpdir(),'nika-data31-'));

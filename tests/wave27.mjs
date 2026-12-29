@@ -41,6 +41,6 @@ try{
  ok('filters wired (models/traffic/agents)',html.includes('window._mpf=this.value')&&html.includes('window._tf.client=this.value')&&html.includes('window._clientQ=this.value'));
  ok('no placeholder toasts for wired tabs',!html.includes("toast('New profile draft")&&!html.includes('Local confidential</b>'));
  ok('responsive wrap CSS',html.includes('overflow-wrap:anywhere')&&html.includes('@media(max-width:1280px)')&&html.includes('@media(max-width:800px)'));
- ok('version 1.0.0-rc.118 visible',fs.readFileSync(new URL('../public/redesign/template.html',import.meta.url),'utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync(new URL('../src/redesign.js',import.meta.url),'utf8').includes("replaceAll('__NIKA_VERSION__', VERSION")&&JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version==='1.0.0-rc.118');
+ ok('version 1.0.0-rc.119 visible',fs.readFileSync(new URL('../public/redesign/template.html',import.meta.url),'utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync(new URL('../src/redesign.js',import.meta.url),'utf8').includes("replaceAll('__NIKA_VERSION__', VERSION")&&JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version==='1.0.0-rc.119');
 }finally{child.kill('SIGKILL')}
 console.log(`wave27: ${pass} pass, ${fail} fail`);process.exit(fail?1:0);

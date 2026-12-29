@@ -144,7 +144,7 @@ function onPath(bin,env=process.env,platform=process.platform){if(!bin)return fa
  return false;}
 function globExists(pattern){
  if(!pattern.includes('*'))return fs.existsSync(pattern)?pattern:null;
- const parts=pattern.split(path.sep);let cur=[pattern.startsWith(path.sep)?path.sep:'.'];
+ const root=path.parse(pattern).root;const parts=pattern.slice(root.length).split(path.sep);let cur=[root||'.'];
  for(const part of parts){if(!part)continue;const next=[];
   for(const base of cur){if(part.includes('*')){let names=[];try{names=fs.readdirSync(base)}catch{}
     const re=new RegExp('^'+part.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*')+'$','i');

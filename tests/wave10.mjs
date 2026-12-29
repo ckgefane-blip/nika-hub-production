@@ -1,10 +1,11 @@
+import waitHub from './wait-hub.cjs';
 import './console-auth.mjs';
 import fs from 'fs'; import { spawn } from 'child_process';
 let pass=0,fail=0; const ok=(n,c)=>{c?pass++:fail++;console.log(c?'PASS':'FAIL',n);};
 fs.rmSync('/tmp/nika-test10',{recursive:true,force:true});
 const cwd=new URL('..',import.meta.url).pathname;
 const srv=spawn('node',['src/server.js'],{cwd,env:{...process.env,PORT:'18343',NIKA_DATA:'/tmp/nika-test10'},stdio:'pipe'});
-await new Promise(r=>setTimeout(r,900));
+await waitHub(srv,18343);
 const B='http://127.0.0.1:18343';
 const {signedInHome}=await import('./local-session.mjs');
 const home=(await signedInHome(B)).html;

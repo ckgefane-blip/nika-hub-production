@@ -39,7 +39,7 @@ const up = `http://127.0.0.1:${upstream.address().port}/v1`;
   const model = (id, pid, upId, cls, pin) => db.prepare(`INSERT INTO models(id,provider_id,upstream_id,display_name,capacity_class,context_limit,capabilities,approved,enabled,quality,speed,reliability,price_in,price_out,source,modality,created_at)
     VALUES(?,?,?,?,?,128000,?,1,1,50,50,50,?,?,'test','chat',?)`)
     .run(id, pid, upId, upId, cls,
-      JSON.stringify({tools:true,json:true,tool_test:{passed:true,tokens:20000,key_id:pid+'-key'}}),
+      JSON.stringify({tools:true,json:true,limits:{tpm:64000},tool_test:{passed:true,tokens:20000,key_id:pid+'-key'}}),
       pin, pin, now);
   for (const p of ['groq', 'google', 'openrouter', 'nvidia']) { prov(p); key(p, p === 'openrouter'); }
   model('groq/allam-2-7b', 'groq', 'allam-2-7b', 'free', 0);
@@ -81,7 +81,7 @@ try {
     await new Promise(r => setTimeout(r, 250));
   }
   const auth = { Authorization: 'Bearer nika_live_token_123456' };
-  await t('manual picker exact: ticked free+gemini shown despite cooled key, paid/unknown blocked hidden, no duplicates', async () => {
+  await t('manual picker exact: cooled entry diagnosed separately and gemini shown, paid/unknown blocked hidden, no duplicates', async () => {
     const r = await fetch(`http://127.0.0.1:${hubPort}/v1/models`, { headers: auth });
     assert.equal(r.status, 200);
     assert.match(r.headers.get('cache-control') || '', /no-store/);
@@ -89,10 +89,12 @@ try {
     const names = j.data.map(d => d.display_name);
     console.log('picker:', names.join(' | '));
     assert.ok(names[0].startsWith('NIKA Hub Auto'), names[0]);
-    assert.ok(names.some(n => n.includes('glm-5.3:free')), 'glm free ticked+cooled must show');
+    const blocked=j.claude_discovery.diagnostics.blocked;
+    assert(!names.some(n=>n.includes('glm-5.3:free')));
+    assert(blocked.some(x=>x.model_id.includes('glm-5.3:free')&&x.reason));
     assert.ok(names.some(n => n.includes('gemini-2.5-pro')), 'gemini must show');
-    assert.ok(j.data.find(d=>d.hub_model_id==='openrouter/z-ai/glm-5.3')?.blocked_reason,'paid blocked shown with reason B3');
-    assert.ok(j.data.find(d=>d.hub_model_id==='nvidia/bigcode/starcoder2-15b')?.blocked_reason,'unknown blocked shown with reason B3');
+    assert.ok(blocked.find(d=>d.model_id==='openrouter/z-ai/glm-5.3')?.reason,'paid blocked shown with reason B3');
+    assert.ok(blocked.find(d=>d.model_id==='nvidia/bigcode/starcoder2-15b')?.reason,'unknown blocked shown with reason B3');
     const ids = j.data.map(d => d.id);
     assert.equal(new Set(ids).size, ids.length, 'no duplicate entries');
     assert.ok(j.claude_discovery.shortlist.length >= 3, 'shortlist verified free');
@@ -119,7 +121,7 @@ try {
     const j = await r.json();
     console.log('auto calls:', calls.join(','), 'status', r.status);
     assert.equal(r.status, 200, JSON.stringify(j).slice(0, 400));
-    assert.ok(calls.length >= 1);
+    assert.deepEqual(calls,['models/gemini-2.5-pro','models/gemini-2.5-pro','openai/gpt-oss-120b']);
     assert.ok(!calls.some(c => c === 'z-ai/glm-5.3' || String(c).includes('starcoder')), 'never paid/unknown');
     assert.match(j.choices[0].message.content, /hello from/);
   });

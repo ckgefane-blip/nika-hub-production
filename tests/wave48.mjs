@@ -23,6 +23,6 @@ ok('N45 chain editor targeted',html.includes('function openChainEditor(id)')&&ht
 ok('installer publisher + uninstall',nsi.includes('!define PUBLISHER "OTSI Ltd"')
  &&nsi.includes('"Publisher" "${PUBLISHER}"')&&nsi.includes('QuietUninstallString')
  &&nsi.includes('.nika-ai-hub-install')&&nsi.includes('WriteUninstaller'));
-ok('installer version 1.0.0-rc.118',nsi.includes('!define APPVERSION "1.0.0-rc.118"'));
+ok('installer version 1.0.0-rc.119',nsi.includes('!define APPVERSION "1.0.0-rc.119"'));
 ok('providers capTxt defined before use',html.indexOf('const capTxt')<html.indexOf('${capTxt(m)}'));
 console.log(`wave48: ${pass} pass, ${fail} fail`);process.exit(fail?1:0);

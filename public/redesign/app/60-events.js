@@ -585,7 +585,9 @@ document.addEventListener('click', function (e) {
 
     case 'coding-tool-test':
       fetch('/api/coding-tool-test/preview').then((r) => r.json()).then((p) => {
-        if (!window.confirm('Test ' + p.eligible + ' eligible FREE models for coding?\nEstimated: ' + p.estimated_requests + ' requests, ~' + p.estimated_tokens + ' tokens. Paid/unknown models are never tested.')) return
+        const details=(p.excluded||[]).map(x=>x.model_id+' — '+x.reason).join('\n')
+        if (!p.eligible) { window.alert('No tests to run.\n'+details); return }
+        if (!window.confirm(details+'\n\nTest ' + p.eligible + ' eligible FREE models for coding?\nEstimated: ' + p.estimated_requests + ' requests, ~' + p.estimated_tokens + ' tokens. Paid/unknown models are never tested.')) return
         hubPost('/api/coding-tool-test/start', { confirm: true }).then((r) => {
           toolTestToastShown=false;toolTestSawRunning=true;
           toast('Coding tool test started', r.total + ' free model(s), ~' + r.estimated_tokens + ' tokens. Progress shows below the buttons. Cancel anytime.', 'ok');

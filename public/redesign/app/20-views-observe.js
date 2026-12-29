@@ -59,17 +59,17 @@ function insightsSpendHtml() {
 
 function feedRowHtml(r) {
   const route =
-    r.requested !== r.model
-      ? `<span class="alias">${esc(r.requested)}</span>${icon('arrowRight', 12, 'arrow')}<span class="actual">${esc(r.model)}</span>`
-      : `<span class="actual">${esc(r.model)}</span>`
+    r.model && r.requested !== r.model
+      ? `<span class="alias">${esc(r.requested)}</span>${icon('arrowRight', 12, 'arrow')}<span class="actual">${esc(r.model || r.requested)}</span>`
+      : `<span class="actual">${esc(r.model || r.requested)}</span>`
   /* R4: r.status is the persisted client HTTP status or null (unknown,
      shown as a dash) — never invented from outcome or error text. */
   const known = r.status != null
-  const ok = known ? r.status < 400 : (r.rawStatus === 'ok' || r.rawStatus === 'cached')
-  const failed = known ? r.status >= 400 : Boolean(r.errorCode)
-  return `<div class="feed-row"><span class="req-time">${esc(r.t)}</span>
+  const failed = Boolean(r.errorCode) || (known && r.status >= 400)
+  const ok = !failed && (known || ['ok','cached'].includes(r.rawStatus))
+  return `<div class="feed-row" data-request-id="${esc(r.id)}"><span class="req-time">${esc(r.t)}</span>
     <span class="req-route">${route}<span class="chip plain" data-s="margin-left:4px">${esc(r.client)}</span></span>
-    <span class="req-status ${ok ? 'ok' : 'err'}">${dot(ok ? 'ok' : 'err')} ${known ? r.status : '—'}${r.failover ? ' · failover' : ''}${failed?` · ${esc(r.errorCode||'error')}${r.provider?' · '+esc(r.provider):''}${r.model?' / '+esc(r.model):''}`:''}</span>
+    <span class="req-status ${ok ? 'ok' : 'err'}">${dot(ok ? 'ok' : 'err')} ${known ? r.status : '—'}${r.failover ? ' · failover' : ''}${failed?` · ${esc(r.errorCode||'error')}${r.safeReason?' · '+esc(r.safeReason):''}${r.provider?' · '+esc(r.provider):''}${r.model?' / '+esc(r.model):''}`:''}</span>
     <span class="req-lat">${r.latency == null ? '—' : fmtNumber(r.latency) + ' ms'}</span></div>`
 }
 
@@ -85,13 +85,6 @@ function syncTrafficFeed() {
 /* R4 safe reason, mirroring src/base44.js: only a server-written code token
    (whole error or before ':'/'|') or the raw outcome word reaches a screen;
    free-text errors may carry prompts/secrets. */
-function safeTrafficCode(x) {
-  if (!x || x.status === 'ok' || x.status === 'cached' || x.status === 'running') return null
-  const m = String(x.error || '').match(/^([a-z][a-z0-9_]{2,63})(?=$|[:|])/)
-  const words = ['blocked','error','interrupted','cancelled','timeout','unauthorized','forbidden','not_found','rate_limited','server_restart']
-  if (m && (m[1].includes('_') || words.includes(m[1]))) return m[1]
-  return words.includes(x.status) ? x.status : 'error'
-}
 let trafficFetchAt=0;
 setInterval(()=>{if(state.page==='traffic')syncTrafficTimer();},5000);
 function syncTrafficTimer() {
@@ -105,11 +98,11 @@ function syncTrafficTimer() {
     if(!r||!Array.isArray(r.requests))return;
     state.activity=r.requests.slice(0,100).map(x=>({id:x.id,
       t:x.created_at?new Date(x.created_at).toLocaleTimeString('en-GB'):'',
-      requested:x.requested_model||'',model:x.upstream_model||x.requested_model||'',
+      requested:x.requested_model||'',model:x.upstream_model||'',
       provider:x.provider||'',client:x.client_name||x.client_id||'',
       status:Number.isInteger(x.client_http_status)&&x.client_http_status>=100&&x.client_http_status<=599?x.client_http_status:null,
       rawStatus:x.status||'',
-      error:safeTrafficCode(x),errorCode:safeTrafficCode(x),at:x.created_at||'',
+      error:x.error_code||null,errorCode:x.error_code||null,safeReason:x.safe_reason||null,at:x.created_at||'',
       latency:x.latency_ms,tokens:(x.tokens_in||0)+(x.tokens_out||0),cost:x.cost_usd||0,failover:!!x.fallback}));
     const l=document.getElementById('feedList');
     if(l&&state.page==='traffic')l.innerHTML=syncTrafficFeed().map(feedRowHtml).join('');
@@ -362,7 +355,7 @@ function viewActivity() {
         <td class="cell-mono">${esc(r.t)}</td>
         <td><span class="chip mono plain">POST</span></td>
         <td><span class="mono" data-s="font-size:var(--fs-caption);color:var(--ink-2)">${esc(r.path)}</span></td>
-        <td><span class="mono" data-s="font-size:var(--fs-caption)">${r.requested !== r.model ? esc(r.requested) : '<span class="muted">direct</span>'}</span></td>
+        <td><span class="mono" data-s="font-size:var(--fs-caption)">${r.model && r.requested !== r.model ? esc(r.requested) : '<span class="muted">direct</span>'}</span></td>
         <td><div class="cell-main mono">${esc(r.model)}</div></td>
         <td>${outcome}</td><td class="cell-mono" data-s="text-align:right">${r.latency == null ? '—' : fmtNumber(r.latency) + ' ms'}</td>
         <td class="cell-mono" data-s="text-align:right">${r.tokens ? fmtNumber(r.tokens) : '—'}</td><td>${esc(r.client)}</td>

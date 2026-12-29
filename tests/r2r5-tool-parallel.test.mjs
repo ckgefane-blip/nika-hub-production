@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert'; import path from 'node:path';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const ROOT=path.join(path.dirname(new URL(import.meta.url).pathname),'..');
+const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
 const GW=require(path.join(ROOT,'src/gateway.js'));
 const C=require(path.join(ROOT,'src/core.js'));
 let pass=0,fail=0;

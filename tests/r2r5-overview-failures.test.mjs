@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert'; import fs from 'node:fs'; import os from 'node:os';
 import path from 'node:path'; import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
-const ROOT=path.join(path.dirname(new URL(import.meta.url).pathname),'..');
+const ROOT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {openDb}=require(path.join(ROOT,'src/db.js'));
 const {buildHubData}=require(path.join(ROOT,'src/redesign-data.js'));
 let pass=0,fail=0;

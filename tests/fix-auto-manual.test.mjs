@@ -87,8 +87,10 @@ try{
  await t('picker parity: unapproved terms + cooled key blocked with reason, assumes internal',async()=>{
   const r=await fetch(`http://127.0.0.1:${hubPort}/v1/models`,{headers:auth});const j=await r.json();
   const byId=Object.fromEntries(j.data.map(d=>[d.hub_model_id,d]));
-  assert.equal(byId['openrouter/unapproved-32b:free'].blocked_reason,'provider_terms_not_approved_for_internal');
-  assert.equal(byId['cerebras/cooledkey-32b'].blocked_reason,'key_cooled_or_disabled');
+  const blocked=Object.fromEntries(j.claude_discovery.diagnostics.blocked.map(x=>[x.model_id,x.reason]));
+  assert(!byId['openrouter/unapproved-32b:free']&&!byId['cerebras/cooledkey-32b']);
+  assert.equal(blocked['openrouter/unapproved-32b:free'],'provider_terms_not_approved_for_internal');
+  assert.equal(blocked['cerebras/cooledkey-32b'],'key_cooled_or_disabled');
   assert.equal(byId['groq/good-32b'].picker_assumes_classification,'internal');});
  await t('Auto skips daily-cooled provider, model 429 siblings usable, beyond-60 working reached',async()=>{
   calls.length=0;const r=await post('claude-hub-auto');const j=await r.json();
