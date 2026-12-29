@@ -1,0 +1,15 @@
+data/
+release/
+node_modules/
+runtime/
+dist/
+out/
+.env*
+*.exe
+
+# Binary assets restored from assets-encoded/ by scripts/restore-assets.mjs
+*.png
+*.ico
+*.bmp
+*.woff
+*.woff2
