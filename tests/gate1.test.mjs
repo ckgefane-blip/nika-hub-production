@@ -112,12 +112,12 @@ async function startHub(){
  hub=spawn(process.execPath,[path.join(ROOT,'src/server.js')],
   {env:{...process.env,NIKA_DATA:data,PORT:String(port)},stdio:['ignore','pipe','pipe']});
  hub.stdout.on('data',d=>log+=d);hub.stderr.on('data',d=>log+=d);
- for(let i=0;i<80;i++){try{const r=await fetch(`http://127.0.0.1:${port}/healthz`);if(r.ok && (await get('/api/menu/state')).json.pid===hub.pid)return;}catch{}
+ for(let i=0;i<80;i++){try{const r=await fetch(`http://127.0.0.1:${port}/healthz`,{headers:{Connection:'close'}});if(r.ok && (await get('/api/menu/state')).json.pid===hub.pid)return;}catch{}
   await new Promise(r=>setTimeout(r,250));}
  throw new Error('hub did not start: '+log.slice(-800));}
 async function stopHub(){if(!hub)return;const h=hub;hub=null;h.kill('SIGTERM');
  await new Promise(r=>setTimeout(r,600));try{h.kill('SIGKILL')}catch{}}
-const AH={Authorization:'Bearer nika_admin_token_123456'};
+const AH={Connection:'close',Authorization:'Bearer nika_admin_token_123456'};
 const get=async p=>{const r=await fetch(`http://127.0.0.1:${port}${p}`,{headers:AH});
  return {status:r.status,json:await r.json().catch(()=>({}))};};
 const post=async(p,b)=>{const r=await fetch(`http://127.0.0.1:${port}${p}`,{method:'POST',
@@ -126,7 +126,7 @@ const post=async(p,b)=>{const r=await fetch(`http://127.0.0.1:${port}${p}`,{meth
 const TOOLS=[{name:'nika_probe',description:'Probe tool',input_schema:{type:'object',properties:{ok:{type:'boolean'}}}}];
 async function msg(body){
  const r=await fetch(`http://127.0.0.1:${port}/v1/messages`,{method:'POST',
-  headers:{Authorization:'Bearer nika_claude_token_123456','Content-Type':'application/json'},
+  headers:{Connection:'close',Authorization:'Bearer nika_claude_token_123456','Content-Type':'application/json'},
   body:JSON.stringify({model:'claude-hub-auto',max_tokens:1024,stream:true,tools:TOOLS,...body})});
  const text=await r.text();
  let toolUse=null,txt='';

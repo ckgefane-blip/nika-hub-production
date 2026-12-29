@@ -5,7 +5,7 @@ const main=fs.readFileSync('electron/main.js','utf8');
 const nsi=fs.readFileSync('electron/installer.nsi','utf8');
 const server=fs.readFileSync('src/server.js','utf8');
 const keys=JSON.parse(fs.readFileSync('docs/i18n-keys.json','utf8')).map(k=>k.replaceAll('JAEL AI','Jael').replaceAll('NIKA AI HUB','NIKA Hub'));
-const m=html.match(/const DICT=(\{.*?\});\nconst LANGS=/s);
+const m=html.match(/const DICT=(\{.*?\});\r?\nconst LANGS=/s);
 ok('DICT embedded',!!m);
 const DICT=JSON.parse(m[1]);
 const LANGS=['en','ru','es','fr','de','pt','ar','zh','hi','yo'];
