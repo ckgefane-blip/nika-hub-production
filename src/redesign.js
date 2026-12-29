@@ -15,7 +15,12 @@ const DIR = path.join(__dirname, '..', 'public', 'redesign');
 const VERSION = (() => { try { return 'v' + require('../package.json').version; } catch { return 'Unknown'; } })();
 
 const read = (p) => fs.readFileSync(path.join(DIR, p), 'utf8');
-const b64 = (p) => fs.readFileSync(path.join(DIR, p)).toString('base64');
+/* Binary artwork/fonts travel encoded in the production repo and are restored
+   at build time (scripts/restore-assets.mjs), so a fresh checkout may not have
+   them yet. A missing image/font must never crash the server process: serve
+   the page without that asset instead (the packaged build always has them). */
+const b64 = (p) => { try { return fs.readFileSync(path.join(DIR, p)).toString('base64'); } catch { return ''; } };
+const listDir = (p) => { try { return fs.readdirSync(path.join(DIR, p)); } catch { return []; } };
 
 /* Every asset is inlined so the page stays one document, exactly like the
    design bundle: no extra requests, no path assumptions, works from the
@@ -27,11 +32,11 @@ function parts() {
      then the first-run tour (its own surface, so it reads in either theme) */
   let css = read('hub.css') + '\n' + read('legacy-theme.css') + '\n' + read('onboarding.css');
   /* the stylesheet points at /fonts/*.woff2; inline them as the design build does */
-  for (const f of fs.readdirSync(path.join(DIR, 'fonts')).filter((f) => f.endsWith('.woff2'))) {
+  for (const f of listDir('fonts').filter((f) => f.endsWith('.woff2'))) {
     css = css.split(`url('/fonts/${f}')`).join(`url('data:font/woff2;base64,${b64('fonts/' + f)}')`);
   }
   const logos = {};
-  for (const f of fs.readdirSync(path.join(DIR, 'logos')).filter((f) => f.endsWith('.svg')).sort()) {
+  for (const f of listDir('logos').filter((f) => f.endsWith('.svg')).sort()) {
     logos[f.replace(/\.svg$/, '')] = 'data:image/svg+xml;base64,' + b64('logos/' + f);
   }
   const appFiles = fs.readdirSync(path.join(DIR, 'app')).filter((f) => f.endsWith('.js')).sort();
