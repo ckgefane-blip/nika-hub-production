@@ -1,0 +1,23 @@
+import assert from 'node:assert'
+import fs from 'node:fs'
+const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8')
+const server = read('src/server.js'), core = read('public/redesign/app/00-core.js')
+const views = read('public/redesign/app/10-views-core.js'), events = read('public/redesign/app/60-events.js')
+const pkg = JSON.parse(read('package.json'))
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++ }
+ok(pkg.version === '1.0.0-rc.118', 'rc96')
+ok(server.includes('function includeAllowlist'), 'allowlist helper')
+ok(server.includes('if(saved){const want=new Set(saved);ms=ms.filter(m=>want.has(m.id));}'), 'discovery governed by owner client select list (Include is Auto-only)')
+ok(server.includes('not_in_owner_include_list'), 'Auto governed by Include allowlist')
+ok(server.includes("ov[m.id]!=='exclude'"), 'Exclude hides')
+ok(server.includes("'NIKA Hub Auto \\u00b7 '+activeModel"), 'Auto name preserved, active appended')
+ok(server.includes('display_name:autoDisplayName(activeAutoModel())'), 'discovery Auto display dynamic')
+ok(server.includes('auto_display_name:'), 'attribution/queue auto display')
+ok(core.includes('m.override'), 'lists seeded from saved overrides')
+for (const a of ['list-check','lists-select-all','lists-clear','lists-reset','lists-apply','models-lists'])
+  ok(events.includes("case '" + a + "'"), 'handler ' + a)
+ok(views.includes('data-act="lists-reset">Reset to default free</button>'), 'Reset to default free button')
+ok(views.includes('data-auto-display'), 'live Auto display element')
+ok(events.includes('/api/routing/queue'), 'realtime poll')
+ok(events.includes("hubPost('/api/client-model-lists', { client_id: ui.listsClient, model_ids: sel }"), 'apply saves client select list')
+console.log(`rc95-model-regulation ${n} PASS`)
