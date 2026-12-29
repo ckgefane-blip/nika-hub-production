@@ -58,7 +58,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/gate"
           "$RUNNER_TEMP/gate/bin/python" -m pip install playwright==1.52.0
-          "$RUNNER_TEMP/gate/bin/python" -m playwright install --with-deps chromium
+          echo "GATE_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
           echo "AUDIT_PYTHON=$RUNNER_TEMP/gate/bin/python" >> "$GITHUB_ENV"
 
       - name: Run application regression suites
@@ -101,6 +101,13 @@ jobs:
 
       - name: Build the Electron payload
         run: npx electron-builder --win dir --x64 --publish never --config electron/electron-builder.json
+
+      - name: Reconcile uninstall size against the actual Windows payload
+        run: |
+          set -euo pipefail
+          kb=$(du -sk dist/win-unpacked | awk '{print $1}')
+          sed -i -E "s/^!define ESTIMATEDSIZE_KB [0-9]+/!define ESTIMATEDSIZE_KB $kb/" electron/installer.nsi
+          node scripts/check-version.mjs dist/win-unpacked
 
       - name: Compile the installer
         run: |

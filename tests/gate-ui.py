@@ -6,7 +6,7 @@ root=Path(sys.argv[1])
 data=json.loads((root/'capture.json').read_text(encoding='utf8'))
 out=Path(os.environ.get('EVIDENCE',root))
 with sync_playwright() as w:
- b=w.chromium.launch(executable_path='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' if os.name=='nt' else None,headless=True,args=['--disable-background-networking'])
+ b=w.chromium.launch(executable_path='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' if os.name=='nt' else os.getenv('GATE_CHROME'),headless=True,args=['--disable-background-networking'])
  try:
   page=b.new_page(viewport=dict(width=1366,height=900))
   errors=[]
