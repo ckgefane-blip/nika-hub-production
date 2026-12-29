@@ -1,0 +1,137 @@
+[
+ {
+  "path": "docs/screens/rc77-installer/installer-directory.png",
+  "sha256": "6fe6ef85b1e651fad364bccd7564927a21b3a6c9abcefb9565bb8f621d3e5f73",
+  "bytes": 28976
+ },
+ {
+  "path": "docs/screens/rc77-installer/installer-finish.png",
+  "sha256": "cc1c97fede89e873b89363b729fba77fd6cb97eb8ac068120c20a10d2735537c",
+  "bytes": 18384
+ },
+ {
+  "path": "docs/screens/rc77-installer/installer-installing.png",
+  "sha256": "5ef3d6a3552c0483d5bede89d01bd4a6877e9d432ee5c8402a112944d8de529d",
+  "bytes": 19938
+ },
+ {
+  "path": "docs/screens/rc77-installer/installer-language.png",
+  "sha256": "ac45e123e4efed16c155cdc19611782aba663be1a0f3413d5b5ce3f67aaf9b06",
+  "bytes": 6807
+ },
+ {
+  "path": "docs/screens/rc77-installer/uninstaller-confirm.png",
+  "sha256": "4f643acf829b6112cfd14f2bc22dfaec9f78e0bf5b5c57c6df95816623050305",
+  "bytes": 23904
+ },
+ {
+  "path": "docs/screens/rc77-installer/uninstaller-finish.png",
+  "sha256": "7040a3e1bc453859d09717942f99c7bf824746fb67ff77cc0496cfd802253e08",
+  "bytes": 23112
+ },
+ {
+  "path": "docs/screens/rc77-installer/uninstaller-progress.png",
+  "sha256": "66cd58cf6f41692e839a6615d80b62194395605ae5141eac989acc79ec5eece8",
+  "bytes": 17973
+ },
+ {
+  "path": "docs/screens/rc77-installer/uninstaller-welcome.png",
+  "sha256": "164960a8e2e8ff26692d1f7f1c9ab504b1f9671cd1fd210a4d48da54833f0f94",
+  "bytes": 19854
+ },
+ {
+  "path": "docs/screens/rc77-installer/welcome.png",
+  "sha256": "063ee8ba79262cc9061c9a7791f0726ec0fcb514978d54e48f591b138c692df4",
+  "bytes": 20216
+ },
+ {
+  "path": "electron/header.bmp",
+  "sha256": "e674fc4a8acd763751cac80b3db4dd743e769bc2b96fa31aae4d2668cca9ff54",
+  "bytes": 25818
+ },
+ {
+  "path": "electron/icon.ico",
+  "sha256": "6a26c6f66ee3b6c18c0d0a3fca05549339a8e4590b7f47cb9696e4f447158e19",
+  "bytes": 25860
+ },
+ {
+  "path": "electron/icon.png",
+  "sha256": "171a49d0d1c6498085cc13e4504f538a1a9bbb859206d395898bcfae4d08dfa1",
+  "bytes": 20627
+ },
+ {
+  "path": "electron/installer-icon.ico",
+  "sha256": "f7ec5e16a9cc0670a1c8522f11fb96ce227b4201b05af152b4c17850e25b5fb0",
+  "bytes": 2162
+ },
+ {
+  "path": "electron/unheader.bmp",
+  "sha256": "e674fc4a8acd763751cac80b3db4dd743e769bc2b96fa31aae4d2668cca9ff54",
+  "bytes": 25818
+ },
+ {
+  "path": "electron/unwelcome.bmp",
+  "sha256": "7b23f5cda1df3a37e4f8a39e9e311a1d8b356fd860cb0bacbe352ebd21dfe6a5",
+  "bytes": 154542
+ },
+ {
+  "path": "electron/welcome.bmp",
+  "sha256": "b6706a93ab5bb0d0543785bd3772468bb4618d2f67cf860536fd3a86b66a75b1",
+  "bytes": 154542
+ },
+ {
+  "path": "public/app-icon.png",
+  "sha256": "171a49d0d1c6498085cc13e4504f538a1a9bbb859206d395898bcfae4d08dfa1",
+  "bytes": 20627
+ },
+ {
+  "path": "public/favicon.ico",
+  "sha256": "6a26c6f66ee3b6c18c0d0a3fca05549339a8e4590b7f47cb9696e4f447158e19",
+  "bytes": 25860
+ },
+ {
+  "path": "public/favicon.png",
+  "sha256": "171a49d0d1c6498085cc13e4504f538a1a9bbb859206d395898bcfae4d08dfa1",
+  "bytes": 20627
+ },
+ {
+  "path": "public/logo-dark.png",
+  "sha256": "729567db9ada251497e9abd8a87936bfca100d53a241b21536a5162b9d0e0887",
+  "bytes": 33015
+ },
+ {
+  "path": "public/logo-light.png",
+  "sha256": "5d4c475ad6a4790f12ad939aac4269f2815d37a0f61f3a61cc986b78aa9635ea",
+  "bytes": 43224
+ },
+ {
+  "path": "public/redesign/brand/nika-hub-dark.png",
+  "sha256": "ff5113288a4d38d1b9c9f2f75e34a17c400a2d1540102a33d0542b08325e41c3",
+  "bytes": 2996
+ },
+ {
+  "path": "public/redesign/brand/nika-hub-light.png",
+  "sha256": "458ee5cd8b53f0fa1af7220f3151e8cfb7f0f70388fba460242f250a5e7d6184",
+  "bytes": 3699
+ },
+ {
+  "path": "public/redesign/fonts/geist-latin.woff2",
+  "sha256": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+  "bytes": 29400
+ },
+ {
+  "path": "public/redesign/fonts/geist-mono-latin.woff2",
+  "sha256": "684ad5b531f81d43c1e8c7038262d5db7cdc1f68006e04d6c7769efa8d33c8cc",
+  "bytes": 23128
+ },
+ {
+  "path": "public/redesign/fonts/inter-cyrillic.woff2",
+  "sha256": "1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c",
+  "bytes": 18780
+ },
+ {
+  "path": "public/redesign/fonts/inter-latin.woff2",
+  "sha256": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90",
+  "bytes": 48368
+ }
+]
