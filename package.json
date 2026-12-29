@@ -1,0 +1,24 @@
+{
+  "name": "nika-ai-hub",
+  "version": "1.0.0-rc.118",
+  "private": true,
+  "description": "NIKA Hub Production \u2014 private AI model gateway by OTSI Ltd",
+  "main": "electron/main.js",
+  "bin": {
+    "nika": "src/cli.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "author": {
+    "name": "OTSI Ltd"
+  },
+  "copyright": "Copyright (C) OTSI Ltd",
+  "scripts": {
+    "test": "node tests/rc49.test.mjs",
+    "start": "node src/cli.js serve",
+    "check-version": "node scripts/check-version.mjs",
+    "build:installer": "node scripts/build-installer.mjs",
+    "restore-assets": "node scripts/restore-assets.mjs"
+  }
+}

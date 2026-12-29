@@ -1,0 +1,44 @@
+{
+  "appId": "cc.otsi.nika-ai-hub",
+  "productName": "NIKA AI HUB",
+  "directories": {
+    "output": "dist"
+  },
+  "files": [
+    "src/**",
+    "public/**",
+    "electron/**",
+    "package.json",
+    "INSTALL.md",
+    "docs/USER-GUIDE.md",
+    "docs/VET-ONCE.md",
+    "docs/AUDIT-PRODUCTION.md"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "electron/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "NIKA Hub",
+    "artifactName": "NIKA-Hub-Setup-${version}.exe",
+    "deleteAppDataOnUninstall": false
+  },
+  "asarUnpack": [
+    "INSTALL.md",
+    "docs/**",
+    "electron/icon.png",
+    "electron/icon.ico"
+  ],
+  "copyright": "Copyright (C) OTSI Ltd"
+}
