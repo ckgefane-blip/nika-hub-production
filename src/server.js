@@ -1,5 +1,9 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+/* Fresh-checkout self-heal: restore encoded binary assets before any module
+   reads them (authpage inlines the Inter font at require time). No-op in
+   the packaged app, where assets ship present. */
+try{require('./restore-assets').restoreAssets(path.join(__dirname,'..'));}catch{}
 const {openDb,id,now,seedDefaults,TABLES}=require('./db');const {seedCatalog,getKeyUrl,searchTerms}=require('./catalog');
 const C=require('./core');const GW=require('./gateway');const D=require('./discovery');const W=require('./wave4');const W5=require('./wave5');const AC=require('./autoclients');const PORTLIB=require('./port');const H=require('./hero');const B44=require('./base44');const REDESIGN=require('./redesign');const P567=require('./phase567');const HUB2=require('./hub2');const S1=require('./stage1');const S2=require('./stage2');const FIT=require('./fit');const LIFE=require('./lifecycle');const CF=require('./cloudflare');
 const LOCAL_AUTH=require('./localauth');const WEBAUTHN=require('./webauthn');const AUTHPAGE=require('./authpage');

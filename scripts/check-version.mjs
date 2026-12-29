@@ -52,7 +52,7 @@ for (const dir of ['public', 'src', 'electron', 'scripts']) {
       }
     }
   };
-  walk(path.join(root, dir));
+  if (fs.existsSync(path.join(root, dir))) walk(path.join(root, dir));
 }
 
 const sizeKb = Number(grab(/!define ESTIMATEDSIZE_KB (\d+)/));
