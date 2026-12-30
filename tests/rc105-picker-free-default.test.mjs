@@ -1,8 +1,13 @@
 import assert from 'node:assert';import fs from 'node:fs';import {createRequire} from 'node:module'
 const S1=createRequire(import.meta.url)('../src/stage1.js');let n=0;const ok=(c,m)=>{assert.ok(c,m);n++}
-ok(S1.categoryOf({provider_id:'google',upstream_id:'models/gemini-2.5-pro',price_in:1.25,price_out:10})==='free','gemini pro free tier despite paid price')
-ok(S1.categoryOf({provider_id:'google',upstream_id:'models/gemini-2.5-flash',price_in:.3,price_out:2.5})==='free','gemini flash free')
-ok(S1.categoryOf({provider_id:'groq',upstream_id:'openai/gpt-oss-120b',price_in:.15,price_out:.6})==='free','groq gpt-oss free')
+for(const model of [
+ {provider_id:'google',upstream_id:'models/gemini-2.5-pro',price_in:1.25,price_out:10},
+ {provider_id:'google',upstream_id:'models/gemini-2.5-flash',price_in:.3,price_out:2.5},
+ {provider_id:'groq',upstream_id:'openai/gpt-oss-120b',price_in:.15,price_out:.6}
+]){
+ ok(S1.categoryOf(model)==='paid' && !S1.freeEvidence(model).proven,model.upstream_id+' positive price blocks free dispatch')
+ ok(S1.categoryOf({...model,price_in:0,price_out:0})==='free',model.upstream_id+' zero price retains free tier')
+}
 ok(S1.categoryOf({provider_id:'google',upstream_id:'models/gemini-4-carbon',price_in:4,price_out:20})==='paid','carbon paid')
 ok(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url))).version==='1.0.0-rc.120','rc105')
 const v=fs.readFileSync(new URL('../public/redesign/app/10-views-core.js',import.meta.url),'utf8')

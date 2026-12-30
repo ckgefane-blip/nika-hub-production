@@ -124,6 +124,20 @@ jobs:
                    installer.nsi
           rm -f 'lang\Yoruba.nlf'
 
+      - name: Verify NIKA icon resources
+        run: |
+          python3 - <<'PY'
+          import struct, hashlib, pathlib
+          root=pathlib.Path('dist/win-unpacked')
+          ico=(root/'resources/app.asar.unpacked/electron/icon.ico').read_bytes()
+          assert hashlib.sha256(ico).hexdigest()=='6a26c6f66ee3b6c18c0d0a3fca05549339a8e4590b7f47cb9696e4f447158e19'
+          for exe in [root/'NIKA AI HUB.exe',next(pathlib.Path('release').glob('*.exe'))]:
+              b=exe.read_bytes()
+              sizes=[w or 256 for w,_,_,_,_,_,n,off in struct.iter_unpack('<BBBBHHII',ico[6:6+16*int.from_bytes(ico[4:6],'little')]) if ico[off:off+n] in b]
+              assert sorted(sizes)==[16,24,32,48,64,128,256],sizes
+              print(exe.name,sizes)
+          PY
+
       - name: Measure size and SHA-256, write build info
         run: |
           set -euo pipefail
