@@ -22,7 +22,7 @@ HUB2.notify(db, { kind: 'update_available', title: 'Update available: 1.0.0-rc.1
 HUB2.notify(db, { kind: 'info', title: 'Other notice', dedupe_key: 'x:1' })
 let list = HUB2.notifications(db, 50, '1.0.0-rc.96')
 ok(!list.some((x) => x.title.includes('rc.95')), 'installed rc95 notice auto-vanished')
-ok(list.some((x) => x.title.includes('rc.119')), 'newer rc101 notice kept')
+ok(list.some((x) => x.title.includes(pkg.version)), 'newer rc101 notice kept')
 ok(list.some((x) => x.title === 'Other notice'), 'other notices untouched')
 ok(HUB2.versionCmp('1.0.0-rc.120', '1.0.0-rc.99') > 0, 'rc100 > rc99 numeric')
 list = HUB2.notifications(db, 50, '1.0.0-rc.120')
