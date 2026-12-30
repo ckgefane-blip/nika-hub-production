@@ -25,7 +25,7 @@ ok('MUI_ICON before MUI2 include',nsi.indexOf('!define MUI_ICON')<nsi.indexOf('!
 ok('per-user install dir',nsi.includes('InstallDir "$LOCALAPPDATA\\Programs\\NIKA AI HUB"'));
 ok('no admin required',nsi.includes('RequestExecutionLevel user'));
 ok('version pkg 1.0.0-rc.120 + installer APPVERSION exact',pkg.version==='1.0.0-rc.120'&&nsi.includes('!define APPVERSION "1.0.0-rc.120"'));
-ok('DisplayIcon + shortcut icons',nsi.includes('"DisplayIcon" "$INSTDIR\\${EXENAME}"')&&nsi.includes('CreateShortcut "$DESKTOP\\NIKA Hub.lnk" "$INSTDIR\\${EXENAME}" "" "$INSTDIR\\${EXENAME}"'));
+ok('DisplayIcon + shortcut icons',nsi.includes('"DisplayIcon" "$INSTDIR\\${EXENAME}"')&&nsi.includes('CreateShortcut "$DESKTOP\\NIKA Hub.lnk" "$INSTDIR\\${EXENAME}" "" "$INSTDIR\\resources\\app.asar.unpacked\\electron\\icon.ico" 0'));
 ok('finish run option',nsi.includes('MUI_FINISHPAGE_RUN "$INSTDIR\\${EXENAME}"'));
 
 console.log(`\nwave11: ${pass} pass, ${fail} fail`);

@@ -988,10 +988,10 @@ Section "Install"
   ; shortcut failure (e.g. redirected Desktop) never rolls back a working
   ; install. The warning is shown in the details log before backup removal.
   ClearErrors
-  CreateShortcut "$DESKTOP\NIKA Hub.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\${EXENAME}"
+  CreateShortcut "$DESKTOP\NIKA Hub.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\resources\app.asar.unpacked\electron\icon.ico" 0
   CreateDirectory "$SMPROGRAMS\NIKA Hub"
-  CreateShortcut "$SMPROGRAMS\NIKA Hub\NIKA Hub.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\${EXENAME}"
-  CreateShortcut "$SMPROGRAMS\NIKA Hub\Uninstall.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\${EXENAME}"
+  CreateShortcut "$SMPROGRAMS\NIKA Hub\NIKA Hub.lnk" "$INSTDIR\${EXENAME}" "" "$INSTDIR\resources\app.asar.unpacked\electron\icon.ico" 0
+  CreateShortcut "$SMPROGRAMS\NIKA Hub\Uninstall.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\resources\app.asar.unpacked\electron\icon.ico" 0
   IfErrors 0 shortcuts_ok
     DetailPrint "Warning (non-critical): some shortcuts could not be created."
   shortcuts_ok:

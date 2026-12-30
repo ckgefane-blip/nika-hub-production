@@ -17,7 +17,17 @@ function iconPath(){const cands=[
  for(const f of cands){try{if(f&&fs.existsSync(f))return f;}catch{}}
  return cands[1];}
 const ICON_PATH=iconPath();
-try{app.setAppUserModelId('cc.otsi.nika-ai-hub');}catch{}
+const APP_ID='cc.otsi.nika-ai-hub';
+try{app.setAppUserModelId(APP_ID);}catch{}
+const shellIcon=path.join(process.resourcesPath||'','app.asar.unpacked','electron','icon.ico');
+function applyWindowsIcon(window){
+ if(process.platform!=='win32'||!app.isPackaged)return;
+ const ico=fs.existsSync(shellIcon)?shellIcon:process.execPath;
+ window.setAppDetails({appId:APP_ID,appIconPath:ico,appIconIndex:0,
+   relaunchCommand:'"'+process.execPath+'"',relaunchDisplayName:'NIKA Hub'});
+ const icon=nativeImage.createFromPath(ico);
+ if(!icon.isEmpty())window.setIcon(icon);
+}
 process.env.PORT=process.env.PORT||'8317';
 // URL is dynamic (rc.25): if 8317 is held by an older Hub in the tray or
 // another program, the core falls back to a free port and publishes it;
@@ -86,6 +96,7 @@ else{
   win=new BrowserWindow({width:st.width||1400,height:st.height||900,x:st.x,y:st.y,
    title:'NIKA Hub v'+APP_VERSION,icon:ICON_PATH,autoHideMenuBar:false,
    webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  applyWindowsIcon(win);
   win.loadURL(URL+'/?v='+APP_VERSION);
   /* rc.47: never leave a blank window. If the local page fails to
      load (core still starting after an update), retry a few times;
@@ -129,6 +140,7 @@ else{
    minimizable:false,maximizable:false,alwaysOnTop:true,skipTaskbar:false,
    title:'NIKA Hub Update',icon:ICON_PATH,autoHideMenuBar:true,backgroundColor:'#0B1F33',
    webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  applyWindowsIcon(updateWin);
   updateWin.setMenuBarVisibility(false);
   updateWin.loadURL(URL+'/update-window?v='+APP_VERSION);
   updateWin.on('closed',()=>{updateWin=null;updateWinClosedFor='downloading';
