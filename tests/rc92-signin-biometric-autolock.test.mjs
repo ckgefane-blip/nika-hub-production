@@ -32,8 +32,14 @@ const sandbox = {
   location: { replace() {} }, navigator: {}, setTimeout, clearTimeout,
   fetch: (url) => { fetched.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, file: 'x' }) }); },
 };
+const listeners={};
 new Function('document', 'location', 'navigator', 'fetch', 'setTimeout', 'window', script)
-  (sandbox.document, sandbox.location, sandbox.navigator, sandbox.fetch, setTimeout, { matchMedia: () => ({ matches: true }) });
+  (sandbox.document, sandbox.location, sandbox.navigator, sandbox.fetch, setTimeout, { addEventListener:(k,fn)=>{listeners[k]=fn;},matchMedia: () => ({ matches: true }) });
+els.pass.type='password';
+els.showPass.onclick();
+ok(els.pass.type==='text','eye reveals password');
+listeners.blur();
+ok(els.pass.type==='password','window blur restores password mask');
 ok(typeof els.forgot._l?.click === 'function', 'forgot click handler bound');
 els.forgot.click();
 ok(els.recovery.hidden === false, 'forgot click opens recovery panel');
