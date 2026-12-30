@@ -85,6 +85,6 @@ ok('agents UI automated status first',html.includes('Automated client connection
 ok('settings opt-out toggle default on',html.includes('auto_configure_clients')&&html.includes('Auto-configure clients'));
 ok('wizard shows auto summary',html.includes('auto_clients')||srv.includes('auto_clients'));
 const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));const nsi=fs.readFileSync('electron/installer.nsi','utf8');
-ok('version pkg+server agree 1.0.0-rc.119, installer APPVERSION exact',pkg.version==='1.0.0-rc.119'&&srv.includes("require('../package.json').version")&&nsi.includes('!define APPVERSION "1.0.0-rc.119"'));
+ok('version pkg+server agree 1.0.0-rc.120, installer APPVERSION exact',pkg.version==='1.0.0-rc.120'&&srv.includes("require('../package.json').version")&&nsi.includes('!define APPVERSION "1.0.0-rc.120"'));
 console.log(`wave17: ${pass} pass, ${fail} fail`);
 process.exit(fail?1:0);

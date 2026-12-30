@@ -44,14 +44,15 @@ const up = `http://127.0.0.1:${upstream.address().port}/v1`;
   for (const p of ['groq', 'google', 'openrouter', 'nvidia']) { prov(p); key(p, p === 'openrouter'); }
   model('groq/allam-2-7b', 'groq', 'allam-2-7b', 'free', 0);
   model('groq/openai/gpt-oss-120b', 'groq', 'openai/gpt-oss-120b', 'free', 0);
-  model('google/models/gemini-2.5-pro', 'google', 'models/gemini-2.5-pro', 'paid', 1.25);
+  model('google/models/gemini-2.5-pro', 'google', 'models/gemini-2.5-pro', 'free', 0);
+  model('google/models/gemini-3.8-flash', 'google', 'models/gemini-3.8-flash', 'paid', 1.25);
   model('openrouter/z-ai/glm-5.3:free', 'openrouter', 'z-ai/glm-5.3:free', 'free', 0);
   model('openrouter/z-ai/glm-5.3', 'openrouter', 'z-ai/glm-5.3', 'paid', 0.45);
   model('nvidia/bigcode/starcoder2-15b', 'nvidia', 'bigcode/starcoder2-15b', 'unknown', null);
   HUB2.ensureSchema(db);
   for (const p of ['groq', 'google', 'openrouter', 'nvidia']) HUB2.approveTerms(db, p, true, 'owner');
   const health = {};
-  for (const id of ['groq/allam-2-7b', 'groq/openai/gpt-oss-120b', 'google/models/gemini-2.5-pro', 'openrouter/z-ai/glm-5.3:free']) {
+  for (const id of ['groq/allam-2-7b', 'groq/openai/gpt-oss-120b', 'google/models/gemini-3.8-flash', 'google/models/gemini-2.5-pro', 'openrouter/z-ai/glm-5.3:free']) {
     health[id] = { status: 'green', proof: 'inference', last_checked: now, latency_ms: 800, reason: 'ok', consecutive_failures: 0 };
     db.prepare(`INSERT INTO hub_route_state(route_id,provider_id,model_id,ok_count,fail_count,health,updated_at) VALUES(?,?,?,?,0,'green',?)`)
       .run(id, id.split('/')[0], id, 5, now);
@@ -63,7 +64,7 @@ const up = `http://127.0.0.1:${upstream.address().port}/v1`;
   set.run('watch_official_pages', '0'); set.run('health_probe_interval_min', '0');
   /* Owner ticked: glm free (cooled key), gemini, paid glm, nvidia unknown. */
   set.run('client_model_lists', JSON.stringify({ claude: [
-    'openrouter/z-ai/glm-5.3:free', 'google/models/gemini-2.5-pro',
+    'openrouter/z-ai/glm-5.3:free', 'google/models/gemini-3.8-flash', 'google/models/gemini-2.5-pro',
     'openrouter/z-ai/glm-5.3', 'nvidia/bigcode/starcoder2-15b'] }));
   db.prepare(`INSERT OR REPLACE INTO clients(id,name,kind,enabled,budget_usd,profile,created_at)
     VALUES('claude-desktop','Claude Desktop','desktop',1,0,'auto:free-first',?)`).run(now);
@@ -90,6 +91,8 @@ try {
     console.log('picker:', names.join(' | '));
     assert.ok(names[0].startsWith('NIKA Hub Auto'), names[0]);
     const blocked=j.claude_discovery.diagnostics.blocked;
+    assert(!j.data.some(d=>d.hub_model_id==='google/models/gemini-3.8-flash'));
+    assert(blocked.some(d=>d.model_id==='google/models/gemini-3.8-flash' && d.reason));
     assert(!names.some(n=>n.includes('glm-5.3:free')));
     assert(blocked.some(x=>x.model_id.includes('glm-5.3:free')&&x.reason));
     assert.ok(names.some(n => n.includes('gemini-2.5-pro')), 'gemini must show');
@@ -122,7 +125,7 @@ try {
     console.log('auto calls:', calls.join(','), 'status', r.status);
     assert.equal(r.status, 200, JSON.stringify(j).slice(0, 400));
     assert.deepEqual(calls,['models/gemini-2.5-pro','models/gemini-2.5-pro','openai/gpt-oss-120b']);
-    assert.ok(!calls.some(c => c === 'z-ai/glm-5.3' || String(c).includes('starcoder')), 'never paid/unknown');
+    assert.ok(!calls.some(c => c === 'models/gemini-3.8-flash' || c === 'z-ai/glm-5.3' || String(c).includes('starcoder')), 'never paid/unknown');
     assert.match(j.choices[0].message.content, /hello from/);
   });
 } finally {

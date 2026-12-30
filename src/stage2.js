@@ -43,9 +43,8 @@ function buildShortlist(models, ctxOf = () => ({}), opts = {}) {
   }
   return out;
 }
-/* rc.108 coding/agent fit: Claude coding sends tools + large context.
-   Weak/small/no-tool models (e.g. ALLaM-2-7b) must never be Auto's coding
-   pick while stronger free models exist. Pure. */
+// Scores rank candidates. Actual tool support and capacity govern admission.
+// Retain the existing regression exclusion for the specific ALLaM endpoint.
 function codingFit(m, opts = {}) {
   const n = String(m.upstream_id || m.id || '').toLowerCase();
   const intel = FR.intelligence(m).value;
@@ -53,10 +52,7 @@ function codingFit(m, opts = {}) {
   if (typeof caps === 'string') { try { caps = JSON.parse(caps || '{}'); } catch { caps = {}; } }
   caps = caps || {};
   if (caps.tools === false) return { ok: false, reason: 'no_tools', intelligence: intel };
-  const size = n.match(/(\d+(?:\.\d+)?)b\b/);
-  if (/allam|nano|tiny|(^|[-_/])mini([-_/]|$)|(^|[-_/])lite([-_/]|$)|haiku|small/.test(n) /* rc.109 gemini != mini */ || (size && +size[1] <= 8))
-    return { ok: false, reason: 'weak_small', intelligence: intel };
-  if (intel < 0.65) return { ok: false, reason: 'weak_intelligence', intelligence: intel };
+  if (/(^|\/)allam-2-7b$/.test(n)) return { ok: false, reason: 'unsupported_coding_endpoint', intelligence: intel };
   const ctx = +(m.context_limit || m.context || 0) || 0;
   const need = +(opts.needTokens || 0) || 0;
   if (ctx && ctx < Math.max(32768, need)) return { ok: false, reason: 'context_too_small', intelligence: intel };

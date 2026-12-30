@@ -487,7 +487,7 @@
 
   function aboutModal(){
     openModal('<div class="modal" style="max-width:520px">'+
-      '<div class="modal-head"><img src="/app-icon.png?v=1.0.0-rc.119" alt="NIKA Hub" width="36" height="36" style="width:36px;height:36px;object-fit:contain;flex:none"><div><div class="modal-title">About NIKA Hub</div>'+
+      '<div class="modal-head"><img src="/app-icon.png?v=1.0.0-rc.120" alt="NIKA Hub" width="36" height="36" style="width:36px;height:36px;object-fit:contain;flex:none"><div><div class="modal-title">About NIKA Hub</div>'+
         '<div class="modal-sub">A local control plane for the models you already pay for.</div></div>'+
         '<button class="modal-x" data-act="close-modal" aria-label="Close">'+icon('x',17)+'</button></div>'+
       '<div class="modal-body">'+

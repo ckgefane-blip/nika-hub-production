@@ -26,7 +26,7 @@ const PRIVKEY = '-----BEGIN ' + 'PRIVATE KEY-----';
 
 await t('version is rc119', () =>
   assert.equal(JSON.parse(fs.readFileSync(
-    path.join(ROOT, 'package.json'), 'utf8')).version, '1.0.0-rc.119'));
+    path.join(ROOT, 'package.json'), 'utf8')).version, '1.0.0-rc.120'));
 
 // ---- No finding -------------------------------------------------------
 const NO_FINDING = [

@@ -35,7 +35,8 @@ function standin(name){
   return send(200,{choices:[{message:{content:'answered by '+name},finish_reason:'stop'}],
    usage:{prompt_tokens:100,completion_tokens:5,total_tokens:105}});});});
  return {srv,st};}
-for(scenario of ['strong','small','8k','bad','short']){
+const models=['gemini-3.8-flash','gemini-3.1-flash-lite','google/gemma-4-31b-it:free','google/gemma-4-26b-a4b-it:free','openai/gpt-oss-120b:free','small-7b'];
+for(scenario of [...models,'strong','small','8k','bad','short']){
 const cloud=standin('cloud'),local=standin('local');
 await new Promise(r=>cloud.srv.listen(0,'127.0.0.1',r));
 await new Promise(r=>local.srv.listen(0,'127.0.0.1',r));
@@ -72,6 +73,7 @@ const data=path.join(tmp,'data');fs.mkdirSync(data,{recursive:true});
  db.prepare(`INSERT INTO client_tokens(id,client_id,token_hash,scopes,revoked,created_at,suffix)
   VALUES('ctok','claude-desktop',?,'inference,models',0,?,'live')`).run(C.hash('nika_claude_token_123456'),now);
  db.prepare("UPDATE models SET enabled=0 WHERE provider_id='gatelocal'").run();
+if(models.includes(scenario))db.prepare("UPDATE models SET upstream_id=?, display_name=? WHERE provider_id='gatecloud'").run(scenario,scenario);
 if(scenario==='small')db.prepare("UPDATE models SET upstream_id='allam-2-7b',display_name='allam-2-7b' WHERE provider_id='gatecloud'").run();
 if(scenario==='8k')db.prepare("UPDATE models SET capabilities=json_set(capabilities,'$.limits.tpm',8000) WHERE provider_id='gatecloud'").run();
 db.close();}
@@ -129,14 +131,14 @@ console.log(JSON.stringify({fixture:scenario,ids,planned:prev.models.map(x=>x.pl
 const listing=(await get('/v1/models?limit=1000')).json;
 const ready=listing.data.map(x=>x.id);
 const auto=listing.data.find(x=>x.id==='claude-hub-auto');
-if(scenario==='strong'){
- assert.equal(auto.active_model,'qwen3-coder-480b');
+if(scenario==='strong'||models.includes(scenario)){
+ assert.equal(auto.active_model,scenario==='strong'?'qwen3-coder-480b':scenario);
  assert(auto.display_name.includes(auto.active_model));
 }else assert.equal(listing.groups.virtual.find(x=>x.id==='claude-hub-auto').available,false);
 assert(!ids.includes('claude-hub-auto'));
 assert.equal(before[0],400);assert.equal(before[3],0);assert(before[4]?.length);
 assert.equal(before[5],null);
-const accepted=scenario==='strong';
+const accepted=scenario==='strong'||models.includes(scenario);
 assert.equal(ready.includes('claude-hub-auto'),accepted);
 assert.equal(after[0],accepted?200:400);
 assert.equal(after[3],accepted?1:0);

@@ -292,7 +292,7 @@ ok('hero chains empty after delete', hero.chains.length === 0);
 // ---- Version (superseded by rc.14, wave19) ----
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const srvSrc = fs.readFileSync('src/server.js', 'utf8');
-ok('version pkg+server agree', pkg.version === '1.0.0-rc.119'
+ok('version pkg+server agree', pkg.version === '1.0.0-rc.120'
   && srvSrc.includes("require('../package.json').version"));
 ok('wave18 test file present', fs.existsSync('tests/wave18.mjs'));
 

@@ -21,6 +21,11 @@ const TYPE_LIST=[
  [/embed|bge-|e5-|gte-|voyage/i,'embedding'],
  [/ocr|rerank|moderation|guard|classif/i,'other']];
 function typeOf(model,raw){
+ // Image input alone does not make a text-generation endpoint an image generator.
+ const arch=raw?.architecture;
+ if(Array.isArray(arch?.output_modalities)&&arch.output_modalities.length===1
+    &&arch.output_modalities[0]==='text'&&arch.input_modalities?.includes('text')
+    &&raw.supported_parameters?.includes('tools')&&!/embed|rerank/i.test(raw.task||raw.type||''))return 'chat';
  const meta=[raw?.type,raw?.modality,raw?.task,raw?.architecture?.modality,
   ...(Array.isArray(raw?.modalities)?raw.modalities:[]),
   ...(Array.isArray(raw?.supported_tasks)?raw.supported_tasks:[])].filter(Boolean).join(' ').toLowerCase();
@@ -41,12 +46,14 @@ function freeEvidence(model,pricing){
  if(model.capacity_class==='local')return{proven:true,category:'local',basis:'local'};
  const id=String(model.upstream_id||model.id||'');
  const rule=RULES.find(r=>r.provider===model.provider_id&&r.models.test(id));
+ if(rule?.category==='free'&&(pricing?.anyPositive||+model.price_in>0||+model.price_out>0))
+  return {proven:false,category:'paid',basis:'positive_price'};
  if(rule)return{proven:rule.category==='free',category:rule.category,
   basis:'dated_official_rule',source:rule.url,date:rule.date,note:rule.note};
  const pin=model.price_in,pout=model.price_out;
- const known=pricing?pricing.known:(pin!=null||pout!=null);
+ const known=pin!=null&&pout!=null;
  const pos=pricing?pricing.anyPositive:(pin||0)>0||(pout||0)>0;
- const zero=pricing?pricing.allZero:known&&(pin||0)===0&&(pout||0)===0;
+ const zero=known&&pin===0&&pout===0&&(!pricing||pricing.allZero);
  if(pos)return{proven:false,category:'paid',basis:'positive_price'};
  if(zero)return{proven:true,category:'free',basis:'zero_price_no_contrary_rule'};
  return{proven:false,category:'unknown',basis:'no_evidence'};}

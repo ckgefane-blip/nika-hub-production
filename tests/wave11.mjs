@@ -24,7 +24,7 @@ ok('data preserved note, no appdata delete',nsi.includes('Your data is preserved
 ok('MUI_ICON before MUI2 include',nsi.indexOf('!define MUI_ICON')<nsi.indexOf('!include "MUI2.nsh"'));
 ok('per-user install dir',nsi.includes('InstallDir "$LOCALAPPDATA\\Programs\\NIKA AI HUB"'));
 ok('no admin required',nsi.includes('RequestExecutionLevel user'));
-ok('version pkg 1.0.0-rc.119 + installer APPVERSION exact',pkg.version==='1.0.0-rc.119'&&nsi.includes('!define APPVERSION "1.0.0-rc.119"'));
+ok('version pkg 1.0.0-rc.120 + installer APPVERSION exact',pkg.version==='1.0.0-rc.120'&&nsi.includes('!define APPVERSION "1.0.0-rc.120"'));
 ok('DisplayIcon + shortcut icons',nsi.includes('"DisplayIcon" "$INSTDIR\\${EXENAME}"')&&nsi.includes('CreateShortcut "$DESKTOP\\NIKA Hub.lnk" "$INSTDIR\\${EXENAME}" "" "$INSTDIR\\${EXENAME}"'));
 ok('finish run option',nsi.includes('MUI_FINISHPAGE_RUN "$INSTDIR\\${EXENAME}"'));
 

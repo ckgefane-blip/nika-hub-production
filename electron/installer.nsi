@@ -13,7 +13,7 @@ Unicode True
 ; rc.77: the installer/uninstaller carry the brand-book navy+teal mark
 ; (scripts/installer-branding.mjs): Hub Navy #0B1F33, Signal Teal #17C3AE.
 !ifndef ICON
-  !define ICON "installer-icon.ico"
+  !define ICON "icon.ico"
 !endif
 !ifndef MUI_ICON
   !define MUI_ICON "${ICON}"
@@ -25,7 +25,7 @@ Unicode True
 !include "LogicLib.nsh"
 
 !define APPNAME "NIKA Hub"
-!define APPVERSION "1.0.0-rc.119"
+!define APPVERSION "1.0.0-rc.120"
 !define /date INSTALLDATE "%Y%m%d"
 ; EstimatedSize KB = unpacked payload KiB (du -sk win-unpacked). Reconcile before packaging: node scripts/check-version.mjs <win-unpacked> fails unless this define equals the measured payload. Standard for all OTSI installers incl. Studio.
 !define ESTIMATEDSIZE_KB 371185
@@ -46,8 +46,8 @@ SetCompressor lzma
 SetCompressorDictSize 4
 BrandingText "${APPNAME} ${APPVERSION} - ${PUBLISHER} - $(BrandSub)"
 ; Setup exe metadata (Properties > Details): owner/publisher OTSI Ltd.
-VIProductVersion "1.0.0.119"
-VIFileVersion "1.0.0.119"
+VIProductVersion "1.0.0.120"
+VIFileVersion "1.0.0.120"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "${APPNAME} Setup - private gateway for Jael"
@@ -510,7 +510,39 @@ Function .onInit
     ; Window first (instfiles page), Hub closes inside the section with
     ; progress visible — owner sees App close, Setup progress, reopen.
   ${Else}
-    !insertmacro MUI_LANGDLL_DISPLAY
+    IfSilent language_done
+    InitPluginsDir
+    File "/oname=$PLUGINSDIR\setup-language.ps1" "setup-language.ps1"
+    File "/oname=$PLUGINSDIR\hub.ico" "icon.ico"
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File "$PLUGINSDIR\setup-language.ps1" -Version "${APPVERSION}" -Initial $LANGUAGE'
+    Pop $0
+    Pop $1
+    ${If} $0 == 99
+      Abort
+    ${ElseIf} $0 == 10
+      StrCpy $LANGUAGE 1033
+    ${ElseIf} $0 == 11
+      StrCpy $LANGUAGE 1049
+    ${ElseIf} $0 == 12
+      StrCpy $LANGUAGE 3082
+    ${ElseIf} $0 == 13
+      StrCpy $LANGUAGE 1036
+    ${ElseIf} $0 == 14
+      StrCpy $LANGUAGE 1031
+    ${ElseIf} $0 == 15
+      StrCpy $LANGUAGE 1046
+    ${ElseIf} $0 == 16
+      StrCpy $LANGUAGE 1025
+    ${ElseIf} $0 == 17
+      StrCpy $LANGUAGE 2052
+    ${ElseIf} $0 == 18
+      StrCpy $LANGUAGE 1081
+    ${ElseIf} $0 == 19
+      StrCpy $LANGUAGE 1130
+    ${Else}
+      !insertmacro MUI_LANGDLL_DISPLAY
+    ${EndIf}
+    language_done:
     Call CloseHubWithRetry
   ${EndIf}
 FunctionEnd
