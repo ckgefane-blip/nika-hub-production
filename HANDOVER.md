@@ -1139,3 +1139,10 @@ separation can be undertaken deliberately.
 
 ## rc.109 (2026-12-26)
 Auto cross-provider failover, reserve tier, wait-reset <=10s, last-attempts diagnostics. Tests rc109 5 PASS, rc108 6, stage1 19, classifier 54.
+
+## rc.121 candidate
+Branch codex/rc121. Native NSIS language page replaces the external startup dialog.
+Auto ranks eligible coding routes using capability and available capacity. Explicit manual choices remain exact.
+Desktop and Code lists are independent when tokens identify different clients. Both is explicit.
+Per-Windows-user opt-in encrypted password storage, gateway restart and diagnostics, production feed default.
+Verify CI and isolated Windows jobs before distribution. Gate 2 requires separate authenticated Claude Desktop and explicit provider authorization. No release or feed publication.

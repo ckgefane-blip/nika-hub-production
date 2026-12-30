@@ -1,7 +1,7 @@
 import fs from 'node:fs';import http from 'node:http';import {spawn} from 'node:child_process';
 let pass=0,fail=0;const ok=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+' '+n)};
 const html=fs.readFileSync('public/index.html','utf8'),pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
-ok('version 1.0.0-rc.120',pkg.version==='1.0.0-rc.120'&&fs.readFileSync('electron/installer.nsi','utf8').includes('1.0.0-rc.120'));
+ok('version 1.0.0-rc.121',pkg.version==='1.0.0-rc.121'&&fs.readFileSync('electron/installer.nsi','utf8').includes('1.0.0-rc.121'));
 // Mock upstream: bad400 model rejects like Google Interactions-only, good answers.
 let badHits=0;
 const mock=http.createServer((req,res)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>{

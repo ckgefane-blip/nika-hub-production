@@ -16,5 +16,5 @@ ok('sidebar 13, navgroup 13.5',html.includes('.sidenav button{padding:6px 10px')
 ok('buttons/forms compact',html.includes('min-height:34px')&&html.includes('input,select,textarea{padding:8px 10px')&&html.includes('min-height:36px'));
 ok('drawer compact',html.includes('.drawer-inner{padding:24px 26px 36px}'));
 ok('no inline oversized 22/26px',!html.includes('style="font-size:22px"')&&!html.includes('style="font-size:26px"'));
-ok('version 1.0.0-rc.120 pkg+server+nsi+visible',pkg.version==='1.0.0-rc.120'&&srv.includes("require('../package.json').version")&&nsi.includes('!define APPVERSION "1.0.0-rc.120"')&&tpl.includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&red.includes("replaceAll('__NIKA_VERSION__', VERSION"));
+ok('version 1.0.0-rc.121 pkg+server+nsi+visible',pkg.version==='1.0.0-rc.121'&&srv.includes("require('../package.json').version")&&nsi.includes('!define APPVERSION "1.0.0-rc.121"')&&tpl.includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&red.includes("replaceAll('__NIKA_VERSION__', VERSION"));
 console.log(`wave29 ${pass} PASS ${fail} FAIL`);process.exit(fail?1:0);

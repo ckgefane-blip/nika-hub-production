@@ -48,6 +48,7 @@ function render(opts) {
   return `<!doctype html>
 <html lang="en">
 <head>
+<meta name="hub-login" content="${esc(process.env.NIKA_LOGIN_PROOF||'')}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
@@ -115,6 +116,10 @@ function render(opts) {
   .rec-req{background:#0B1F33;color:#FFFFFF}
   .field-gap{margin-top:12px}
   @media (max-width:520px){.card{padding:24px 16px 16px}}
+#passwordBox{position:relative}#passwordBox input{padding-right:48px}
+#showPass{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#345468;width:40px;height:38px;padding:6px;margin:0;cursor:pointer}
+#saveRow{margin:0 0 16px;font-size:14px}#saveRow input{width:16px;height:16px;vertical-align:middle;accent-color:#108a7f}
+#fillPass{background:none;border:0;color:#09665e;text-decoration:underline;padding:4px;width:auto;cursor:pointer}
 </style>
 </head>
 <body>
@@ -145,13 +150,16 @@ function render(opts) {
     </div>
     <div class="field">
       <label for="pass">Password</label>
-      <input id="pass" name="password" type="password" autocomplete="${isSetup ? 'new-password' : 'current-password'}" required ${isSetup ? '' : 'autofocus'}>
-      <div class="hint" id="hint2"${isSetup ? '' : ' hidden'}>At least ${esc(o.min_password || 8)} characters. Stored salted and hashed (scrypt) in this Hub's own database.</div>
+      <div id="passwordBox"><input id="pass" name="password" type="password" autocomplete="${isSetup ? 'new-password' : 'current-password'}" required ${isSetup ? '' : 'autofocus'}>
+      <button type="button" id="showPass" aria-label="Show password" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eyeSlash" d="M3 3L21 21" visibility="hidden"/></svg></button></div>
+      <div class="hint" id="hint2" ${isSetup ? '' : ' hidden'}>At least ${esc(o.min_password || 8)} characters. Stored salted and hashed (scrypt) in this Hub's own database.</div>
     </div>
     <div class="field" id="field2"${isSetup ? '' : ' hidden'}>
       <label for="pass2">Repeat password</label>
       <input id="pass2" name="password2" type="password" autocomplete="new-password">
     </div>
+    <div id="saveRow" hidden><label><input type="checkbox" id="savePass"> Save password on this PC</label>
+    <button id="fillPass" type="button" hidden>Use saved password</button></div>
     <button type="submit" id="submit">${isSetup ? 'Create account and open NIKA Hub' : 'Sign in'}</button>
   </form>
   ${o.biometric && !isSetup ? `<button type="button" id="biometric" class="bio-btn">Unlock with Windows Hello</button>
@@ -185,6 +193,28 @@ function render(opts) {
       msg=document.getElementById('msg'),submit=document.getElementById('submit'),
       user=document.getElementById('user'),pass=document.getElementById('pass'),
       pass2=document.getElementById('pass2');
+  var eye=document.getElementById('showPass'), saveBox=document.getElementById('savePass'),
+      fill=document.getElementById('fillPass'), saveRow=document.getElementById('saveRow'), vault=window.nikaLogin;
+  function reveal(on){
+    pass.type=on?'text':'password';eye.setAttribute('aria-pressed',String(on));
+    eye.setAttribute('aria-label',on?'Hide password':'Show password');
+    document.getElementById('eyeSlash').setAttribute('visibility',on?'visible':'hidden');
+  }
+  eye.onclick=function(){reveal(pass.type==='password');pass.focus();};
+  window.addEventListener('blur',function(){reveal(false);});
+  if(vault)vault.status().then(function(status){
+    if(!status)return;
+    saveRow.hidden=false;fill.hidden=status!=='saved';saveBox.checked=!fill.hidden;
+    fill.onclick=async function(){
+      reveal(false);
+      try{var value=await vault.fill(user.value.trim());if(value)pass.value=value;}
+      catch(e){show('err','Unable to unlock saved password. Sign in manually.');}
+    };
+    saveBox.onchange=async function(){
+      if(!saveBox.checked){try{if(!await vault.clear())throw Error();fill.hidden=true;}
+      catch(e){saveBox.checked=true;show('err','Could not remove the saved password.');}}
+    };
+  }).catch(function(){saveRow.hidden=true;});
   /* Splash: a short, honest start-up beat, then the form. No spinner theatre. */
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   setTimeout(function(){splash.classList.add('gone');
@@ -205,7 +235,7 @@ function render(opts) {
     document.getElementById('lead').textContent=c.lead;
     document.getElementById('userLabel').textContent=c.label;
     submit.textContent=c.submit;
-    var isNew=MODE==='setup';
+    reveal(false);var isNew=MODE==='setup';
     document.getElementById('field2').hidden=!isNew;
     document.getElementById('hint2').hidden=!isNew;
     pass.setAttribute('autocomplete',isNew?'new-password':'current-password');
@@ -256,8 +286,13 @@ function render(opts) {
            a host switch used to loop silently back to this form. */
         return fetch('/api/auth/status',{credentials:'same-origin'})
           .then(function(r){return r.json();})
-          .then(function(s){
-            if(s&&s.authenticated){submit.textContent='Opening NIKA Hub…';location.replace('/');return;}
+          .then(async function(s){
+            if(s&&s.authenticated){
+              if(vault&&saveBox.checked){
+                try{if(!await vault.save(username,password))throw Error();}
+                catch(e){alert('Signed in, but Windows could not save the password.');}
+              }
+              submit.textContent='Opening NIKA Hub…';location.replace('/');return;}
             submit.disabled=false;submit.textContent=COPY[MODE].submit;
             show('err','Signed in, but the session cookie did not stick on this address. Close and reopen NIKA Hub, then sign in again — your account and data are untouched.');
           })

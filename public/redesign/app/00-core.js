@@ -455,7 +455,7 @@ const ui = {
   modelsShowLists: false,
   modelsLimit: 100,
   listsMode: 'recommended',
-  listsClient: 'claude',
+  listsClient: 'claude-desktop', listsMode:null,
   listsQuery: '',
   listsSel: null,
   modelsChecking: false,

@@ -546,13 +546,19 @@ document.addEventListener('click', function (e) {
     }
     case 'models-lists':
       ui.modelsShowLists = !ui.modelsShowLists
-      if (ui.modelsShowLists) ui.listsSel = null
+      if (ui.modelsShowLists) {
+        ui.listsSel=null; ui.listsMode=null
+        hubGet('/api/client-model-lists').then(r=>{
+          state.clientModelLists=r.lists||{};state.codingReady=r.coding_ready||[];state.allEligible=r.all_eligible||[]
+          paint()
+        }).catch(e=>toast('Could not load model choices',e.message,'err'))
+      }
       paint(); if (ui.modelsShowLists) pollToolTest()
       break
     case 'list-check': {
       const sel = listsSelection().slice()
       const id = el.dataset.id
-      ui.listsSel = sel.includes(id) ? sel.filter((x) => x !== id) : sel.concat([id])
+      ui.listsMode="custom"; ui.listsSel = sel.includes(id) ? sel.filter((x) => x !== id) : sel.concat([id])
       paint()
       break
     }
@@ -560,19 +566,19 @@ document.addEventListener('click', function (e) {
       const q = String(ui.listsQuery || '').toLowerCase()
       const shown = state.models.filter((m) => (!m.modality || m.modality === 'chat')
         && (!q || (m.name + ' ' + providerName(m.provider)).toLowerCase().includes(q))).map((m) => m.id)
-      ui.listsSel = Array.from(new Set(listsSelection().concat(shown)))
+      ui.listsSel = Array.from(new Set(listsSelection().concat(shown))); ui.listsMode="custom"
       paint()
       break
     }
     case 'lists-clear':
-      ui.listsSel = []
+      ui.listsMode='custom'; ui.listsSel = []
       paint()
       break
     case 'lists-reset':
       hubPost('/api/client-model-lists', { client_id: ui.listsClient, model_ids: null }).then((r) => {
         state.clientModelLists = r.lists || {}
-        ui.listsSel = null
-        toast('Select list reset', 'Default free usable models. Refresh the Claude model picker.', 'ok')
+        ui.listsMode=null; ui.listsSel = null
+        toast('Select list reset', 'Auto · Best available. Refresh the Claude model picker.', 'ok')
         paint()
       }).catch((e) => toast('Not reset', e.message, 'err'))
       break
@@ -601,10 +607,10 @@ document.addEventListener('click', function (e) {
       break
     case 'lists-apply': {
       const sel = listsSelection()
-      hubPost('/api/client-model-lists', { client_id: ui.listsClient, model_ids: sel }).then((r) => {
+      hubPost('/api/client-model-lists', { client_id: ui.listsClient, model_ids: sel, mode:pickerMode() }).then((r) => {
         state.clientModelLists = r.lists || {}
-        ui.listsSel = null
-        toast('Applied to all Claude clients \u2713', (r.picker_count ?? sel.length) + ' model(s) now in Claude picker + NIKA Hub Auto on top' + (r.picker_count < sel.length ? ' (' + (sel.length - r.picker_count) + ' selected are blocked/non-chat and excluded)' : '') + '. Close and reopen the Claude model picker.', 'ok')
+        ui.listsMode=null; ui.listsSel = null
+        toast('Model visibility saved \u2713', (r.picker_count ?? sel.length) + ' model(s) now in Claude picker + NIKA Hub Auto on top' + (r.picker_count < sel.length ? ' (' + (sel.length - r.picker_count) + ' selected are blocked/non-chat and excluded)' : '') + '. Close and reopen the Claude model picker.', 'ok')
         paint()
       }).catch((e) => toast('Select list not applied', e.message, 'err'))
       break
@@ -1767,9 +1773,11 @@ document.addEventListener('input', function (e) {
   } else if (id === 'listsSearch') {
     ui.listsQuery = el.value
     paint({ focus: '#listsSearch' })
+  } else if(id==='pickerMode'){
+    ui.listsSel=null;ui.listsMode=el.value;paint()
   } else if (id === 'listsClient') {
     ui.listsClient = el.value
-    ui.listsSel = null
+    ui.listsMode=null; ui.listsSel = null
     paint()
   } else if (id === 'modelSearch') {
     ui.modelsQuery = el.value
@@ -2085,11 +2093,11 @@ function checkForUpdate(manual) {
   info.checking = true;
   if (manual) { info.status='checking'; info.message='Checking the official release feed…'; paint(); }
   return hubGet('/api/update/check').then((j) => {
-    updateCheckSucceeded = true; Object.assign(info,j,{checking:false});
+    updateCheckSucceeded = ['up_to_date','update_available','no_update','current'].includes(j.status); Object.assign(info,j,{checking:false});
     const statusEl=document.getElementById('updateStatusText'); if(statusEl)statusEl.textContent=info.message||info.status;
     return refreshUpdateNotifications().then(() => { if (manual || state.page==='settings' || ui.popover==='bell') paint(); });
   }).catch((e) => {
-    info.checking=false; info.status='check_failed'; info.message=e.message || 'Update check unavailable until the owner session is ready.';
+    info.checking=false; updateCheckSucceeded=false; info.status='check_failed'; info.message=e.message || 'Update check unavailable until the owner session is ready.';
     const statusEl=document.getElementById('updateStatusText'); if(statusEl)statusEl.textContent=info.message;
     if (manual) { paint(); toast('Update check failed',info.message,'err'); }
     return null;
@@ -2101,7 +2109,14 @@ function scheduleUpdateChecks() {
   window.addEventListener('focus',() => { if (!updateCheckSucceeded) checkForUpdate(false); });
   document.addEventListener('visibilitychange',() => { if (!document.hidden && !updateCheckSucceeded) checkForUpdate(false); });
   if (updateRetryTimer) clearInterval(updateRetryTimer);
-  updateRetryTimer=setInterval(() => { if (updateCheckSucceeded) clearInterval(updateRetryTimer); else checkForUpdate(false); },30000);
+  let retryAt=0, delay=30000;
+  updateRetryTimer=setInterval(() => {
+    if (updateCheckSucceeded) { retryAt=0; delay=30000; return; }
+    if (Date.now()<retryAt) return;
+    checkForUpdate(false);
+    delay=Math.min(delay*2,1800000);
+    retryAt=Date.now()+delay;
+  },30000);
 }
 function pollUpdateProgress() {
   if (updateProgressTimer) clearInterval(updateProgressTimer);

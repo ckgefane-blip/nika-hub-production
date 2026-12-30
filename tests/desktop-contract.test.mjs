@@ -118,6 +118,24 @@ const asstTool=id=>({role:'assistant',content:[{type:'tool_use',id,name:'nika_pr
 await startHub();
 try{
 if((await get('/api/menu/state')).json.pid!==hub.pid)throw Error('unexpected server');
+if(scenario==='strong'){
+ const path='/api/client-model-lists';
+ const apply=async(client_id,mode,model_ids=[])=>{
+  const r=await post(path,{client_id,mode,model_ids});
+  assert.equal(r.status,200,JSON.stringify(r.json));return r.json;
+ };
+ const model='gatecloud/qwen3-coder-480b';
+ const both=await apply('claude','custom',[model]);assert.equal(both.applied_to.length,3);
+ const desk=await apply('claude-desktop','custom',[]);
+ assert.deepEqual(desk.applied_to,['claude-desktop']);
+ assert.deepEqual(desk.lists['claude-code'],[model]);
+ const code=await apply('claude-code','coding');
+ assert.deepEqual(code.lists['claude-desktop'],[]);
+ assert.equal(code.picker_count,0);
+ assert.equal((await post(path,{client_id:'claude',mode:'invalid'})).status,400);
+ await apply('claude','auto');
+ assert.equal((await get(path)).json.lists.modes['claude-code'],'auto');
+}
 const prev=(await get('/api/coding-tool-test/preview')).json;
 const ids=(await get('/v1/models')).json.data.map(x=>x.id);
 const probe=async()=>{const n=cloud.st.calls;const r=await fetch('http://127.0.0.1:18539/v1/messages',{method:'POST',headers:{'anthropic-version':'2023-06-01',Authorization:'Bearer nika_claude_token_123456','Content-Type':'application/json'},body:JSON.stringify({model:'claude-hub-auto',max_tokens:1,messages:[{role:'user',content:'.'}]})});

@@ -36,7 +36,7 @@ ok('manual Add Model button is in the active Models screen',modelView.includes('
 ok('manual Add Model modal exposes Cloudflare Account ID',overlayView.includes('id="manualModelAccountId"'));
 ok('manual Add Model submits the separate Account ID',eventView.includes("hubPost('/api/models/manual', payload)")&&eventView.includes('payload.account_id = accountId'));
 ok('Settings exposes the active update feed field',settingsView.includes('id="updateFeedUrl"')&&eventView.includes("hubPost('/api/update/settings', { manifest_url })"));
-ok('default update feed is the official GitHub Releases manifest',serverSource.includes("DEFAULT_UPDATE_MANIFEST='https://github.com/ckgefane-blip/nika-hub-base44/releases/latest/download/update-manifest.json'"));
+ok('default update feed is the official GitHub Releases manifest',serverSource.includes("DEFAULT_UPDATE_MANIFEST='https://github.com/ckgefane-blip/nika-hub-production/releases/latest/download/update-manifest.json'"));
 // manual add via preset (mock upstream via override)
 let r=await post('/api/models/manual',{preset_id:'groq',model_id:'mock-llama-1',display_name:'Mock Llama',capacity_class:'free',api_key:'test-key-123',quota_tokens:100000});
 ok('manual preset add ok',r.j.ok===true&&r.j.added===true&&r.j.model.id==='groq/mock-llama-1');

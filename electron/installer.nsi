@@ -23,9 +23,10 @@ Unicode True
 !endif
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
 
 !define APPNAME "NIKA Hub"
-!define APPVERSION "1.0.0-rc.120"
+!define APPVERSION "1.0.0-rc.121"
 !define /date INSTALLDATE "%Y%m%d"
 ; EstimatedSize KB = unpacked payload KiB (du -sk win-unpacked). Reconcile before packaging: node scripts/check-version.mjs <win-unpacked> fails unless this define equals the measured payload. Standard for all OTSI installers incl. Studio.
 !define ESTIMATEDSIZE_KB 371185
@@ -46,8 +47,8 @@ SetCompressor lzma
 SetCompressorDictSize 4
 BrandingText "${APPNAME} ${APPVERSION} - ${PUBLISHER} - $(BrandSub)"
 ; Setup exe metadata (Properties > Details): owner/publisher OTSI Ltd.
-VIProductVersion "1.0.0.120"
-VIFileVersion "1.0.0.120"
+VIProductVersion "1.0.0.121"
+VIFileVersion "1.0.0.121"
 VIAddVersionKey "CompanyName" "${PUBLISHER}"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "${APPNAME} Setup - private gateway for Jael"
@@ -120,6 +121,92 @@ FunctionEnd
 ; rc.77: branded welcome wording instead of the stock MUI sentence. The
 ; string is defined for the five release languages below and falls back to
 ; English (the first loaded language) for the rest.
+Var LanguageList
+Var LanguageIndex
+Page custom LanguagePage SaveLanguage
+Function LanguagePage
+  ${If} $UpdateMode == 1
+    Abort
+  ${EndIf}
+  !insertmacro MUI_HEADER_TEXT "NIKA Hub Setup" "Choose your language"
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    MessageBox MB_ICONSTOP "Unable to open the language page."
+    Quit
+  ${EndIf}
+  ${NSD_CreateLabel} 12u 12u 270u 26u "Choose your language"
+  Pop $1
+  CreateFont $2 "Segoe UI" 16 600
+  SendMessage $1 ${WM_SETFONT} $2 1
+  SetCtlColors $1 0B1F33 transparent
+  ${NSD_CreateLabel} 12u 44u 270u 22u "Select the language to use during installation."
+  Pop $1
+  ${NSD_CreateLabel} 12u 76u 265u 14u "Installer language"
+  Pop $1
+  ${NSD_CreateDropList} 12u 92u 265u 120u ""
+  Pop $LanguageList
+  CreateFont $2 "Segoe UI" 11
+  SendMessage $LanguageList ${WM_SETFONT} $2 1
+  StrCpy $LanguageIndex 0
+  ${NSD_CB_AddString} $LanguageList "English"
+  StrCmp $LANGUAGE 1033 0 +2
+  StrCpy $LanguageIndex 0
+  ${NSD_CB_AddString} $LanguageList "Русский"
+  StrCmp $LANGUAGE 1049 0 +2
+  StrCpy $LanguageIndex 1
+  ${NSD_CB_AddString} $LanguageList "Español"
+  StrCmp $LANGUAGE 3082 0 +2
+  StrCpy $LanguageIndex 2
+  ${NSD_CB_AddString} $LanguageList "Français"
+  StrCmp $LANGUAGE 1036 0 +2
+  StrCpy $LanguageIndex 3
+  ${NSD_CB_AddString} $LanguageList "Deutsch"
+  StrCmp $LANGUAGE 1031 0 +2
+  StrCpy $LanguageIndex 4
+  ${NSD_CB_AddString} $LanguageList "Português (Brasil)"
+  StrCmp $LANGUAGE 1046 0 +2
+  StrCpy $LanguageIndex 5
+  ${NSD_CB_AddString} $LanguageList "العربية"
+  StrCmp $LANGUAGE 1025 0 +2
+  StrCpy $LanguageIndex 6
+  ${NSD_CB_AddString} $LanguageList "简体中文"
+  StrCmp $LANGUAGE 2052 0 +2
+  StrCpy $LanguageIndex 7
+  ${NSD_CB_AddString} $LanguageList "हिन्दी"
+  StrCmp $LANGUAGE 1081 0 +2
+  StrCpy $LanguageIndex 8
+  ${NSD_CB_AddString} $LanguageList "Yorùbá"
+  StrCmp $LANGUAGE 1130 0 +2
+  StrCpy $LanguageIndex 9
+  SendMessage $LanguageList ${CB_SETCURSEL} $LanguageIndex 0
+  GetDlgItem $1 $HWNDPARENT 1
+  SendMessage $1 ${WM_SETTEXT} 0 "STR:Continue >"
+  nsDialogs::Show
+FunctionEnd
+Function SaveLanguage
+  SendMessage $LanguageList ${CB_GETCURSEL} 0 0 $LanguageIndex
+  StrCmp $LanguageIndex 0 0 +2
+  StrCpy $LANGUAGE 1033
+  StrCmp $LanguageIndex 1 0 +2
+  StrCpy $LANGUAGE 1049
+  StrCmp $LanguageIndex 2 0 +2
+  StrCpy $LANGUAGE 3082
+  StrCmp $LanguageIndex 3 0 +2
+  StrCpy $LANGUAGE 1036
+  StrCmp $LanguageIndex 4 0 +2
+  StrCpy $LANGUAGE 1031
+  StrCmp $LanguageIndex 5 0 +2
+  StrCpy $LANGUAGE 1046
+  StrCmp $LanguageIndex 6 0 +2
+  StrCpy $LANGUAGE 1025
+  StrCmp $LanguageIndex 7 0 +2
+  StrCpy $LANGUAGE 2052
+  StrCmp $LanguageIndex 8 0 +2
+  StrCpy $LANGUAGE 1081
+  StrCmp $LanguageIndex 9 0 +2
+  StrCpy $LANGUAGE 1130
+FunctionEnd
 !define MUI_WELCOMEPAGE_TITLE "$(WelcomeTitle)"
 !define MUI_WELCOMEPAGE_TEXT "$(WelcomeText)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfUpdate
@@ -510,39 +597,8 @@ Function .onInit
     ; Window first (instfiles page), Hub closes inside the section with
     ; progress visible — owner sees App close, Setup progress, reopen.
   ${Else}
-    IfSilent language_done
-    InitPluginsDir
-    File "/oname=$PLUGINSDIR\setup-language.ps1" "setup-language.ps1"
-    File "/oname=$PLUGINSDIR\hub.ico" "icon.ico"
-    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -File "$PLUGINSDIR\setup-language.ps1" -Version "${APPVERSION}" -Initial $LANGUAGE'
-    Pop $0
-    Pop $1
-    ${If} $0 == 99
-      Abort
-    ${ElseIf} $0 == 10
-      StrCpy $LANGUAGE 1033
-    ${ElseIf} $0 == 11
-      StrCpy $LANGUAGE 1049
-    ${ElseIf} $0 == 12
-      StrCpy $LANGUAGE 3082
-    ${ElseIf} $0 == 13
-      StrCpy $LANGUAGE 1036
-    ${ElseIf} $0 == 14
-      StrCpy $LANGUAGE 1031
-    ${ElseIf} $0 == 15
-      StrCpy $LANGUAGE 1046
-    ${ElseIf} $0 == 16
-      StrCpy $LANGUAGE 1025
-    ${ElseIf} $0 == 17
-      StrCpy $LANGUAGE 2052
-    ${ElseIf} $0 == 18
-      StrCpy $LANGUAGE 1081
-    ${ElseIf} $0 == 19
-      StrCpy $LANGUAGE 1130
-    ${Else}
-      !insertmacro MUI_LANGDLL_DISPLAY
-    ${EndIf}
-    language_done:
+    ; Interactive close is deferred to the existing Install section.
+    IfSilent 0 +2
     Call CloseHubWithRetry
   ${EndIf}
 FunctionEnd

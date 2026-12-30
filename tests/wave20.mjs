@@ -249,9 +249,9 @@ ok('i18n russian dictionary large', Object.keys(ru.exact || {}).length >= 740
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const srvSrc = fs.readFileSync('src/server.js', 'utf8');
 const nsi = fs.readFileSync('electron/installer.nsi', 'utf8');
-ok('version 1.0.0-rc.120 pkg+server+nsi', pkg.version === '1.0.0-rc.120'
+ok('version 1.0.0-rc.121 pkg+server+nsi', pkg.version === '1.0.0-rc.121'
   && srvSrc.includes("require('../package.json').version")
-  && nsi.includes('1.0.0-rc.120'));
+  && nsi.includes('1.0.0-rc.121'));
 ok('wave20 test file present', fs.existsSync('tests/wave20.mjs'));
 
 console.log(`wave20: ${pass} pass, ${fail} fail`);

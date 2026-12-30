@@ -35,9 +35,9 @@ ok('no-cache console headers',server.includes("'Cache-Control':'no-store, no-cac
 // installer languages
 for(const l of ['English','Russian','SpanishInternational','French','German','PortugueseBR','Arabic','SimpChinese','Hindi','Yoruba'])
  ok('installer MUI_LANGUAGE '+l,nsi.includes('MUI_LANGUAGE "'+l+'"')||nsi.includes('MUI_LANGUAGEEX')&&l==='Yoruba');
-ok('installer language dialog',nsi.includes('MUI_LANGDLL_DISPLAY'));
+ok('installer language dialog',nsi.includes('Page custom LanguagePage SaveLanguage') && nsi.includes('NSD_CreateDropList'));
 ok('installer writes language file+registry',nsi.includes('installer-language.txt')&&nsi.includes('InstallerLanguage'));
 ok('Yoruba LangStrings',nsi.includes('LANG_YORUBA')&&nsi.includes('Bẹ̀rẹ̀ NIKA Hub'));
 ok('Russian LangStrings',nsi.includes('LANG_RUSSIAN')&&nsi.includes('Запустить NIKA Hub'));
-ok('version pkg 1.0.0-rc.120 + installer APPVERSION exact',JSON.parse(fs.readFileSync('package.json','utf8')).version==='1.0.0-rc.120'&&nsi.includes('!define APPVERSION "1.0.0-rc.120"'));
+ok('version pkg 1.0.0-rc.121 + installer APPVERSION exact',JSON.parse(fs.readFileSync('package.json','utf8')).version==='1.0.0-rc.121'&&nsi.includes('!define APPVERSION "1.0.0-rc.121"'));
 console.log(`wave15: ${pass}/${pass+fail}`);process.exit(fail?1:0);

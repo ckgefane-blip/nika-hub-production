@@ -625,6 +625,14 @@ function freeShortlist(models){
    exhausted:!!rs.exhausted||quotaExhausted(m),dead:!!rs.dead,suspect:!!rs.suspect,
    excluded:ov[m.id]==='exclude'};});}
 function clientModelLists(){try{return JSON.parse(setting('client_model_lists')||'{}')||{}}catch{return{}}}
+function pickerChoice(lists,id){
+ const key=['claude-code','claude-desktop'].includes(id)?id:'claude';
+ const saved=Array.isArray(lists[key])?lists[key]:(!lists.modes?.[key]&&Array.isArray(lists.claude)?lists.claude:null);
+ return {saved,mode:lists.modes?.[key]||(saved?'custom':'auto')};
+}
+function codingReady(m){
+ return !codingBlock(m)&&codingToolTest(m,8000).ok&&fitOf(m,{tokens_in:8000,tokens_out:1024}).ok;
+}
 function discoveryEligible(client){
  /* rc.102: client picker lists only models that can actually answer now.
     Blocked billing/ceiling (e.g. NVIDIA Unknown, Paid at $0) and non-chat
@@ -653,13 +661,15 @@ function discoveryEligible(client){
   return null;};
  let ms=approvedModels();
  for(const m of ms)m._blocked_reason=hardReason(m);
- ms=ms.filter(m=>!m._blocked_reason||true); /* selection filter below decides visibility */
+ /* Preserve exclusion reasons for picker diagnostics. */
  if(externalPaused())ms=ms.filter(m=>isLocalModel(m));
  /* rc.104 owner curation: per-client select list. Saved selection wins;
     default = free usable only. Auto virtual entry always stays on top. */
  const lists=clientModelLists();const cid=client?.client_id||'';
- const saved=Array.isArray(lists[cid])?lists[cid]:(Array.isArray(lists.claude)?lists.claude:(Array.isArray(lists['claude-desktop'])?lists['claude-desktop']:(Array.isArray(lists['claude-code'])?lists['claude-code']:null)));
+ const {saved,mode}=client?.preview?{mode:client.all?'all':'auto'}:pickerChoice(lists,cid);
+ if(mode==='coding')ms=ms.filter(m=>!m._blocked_reason&&codingReady(m));
  if(saved){const want=new Set(saved);ms=ms.filter(m=>want.has(m.id));}
+ else if(mode==='all')ms=ms.filter(m=>!m._blocked_reason);
  else ms=ms.filter(m=>!m._blocked_reason&&(GW.effectiveClass(m)==='free'||isLocalModel(m)));
  const sl=freeShortlist(ms);const rank=new Map(sl.map((x,i)=>[x.model.id,i]));
  /* rc.108: selected list quality-ordered (shortlist first, then free-rank
@@ -676,7 +686,7 @@ function discoveryEligible(client){
  return ms;}
 function pickerDiagnostics(client){
  const lists=clientModelLists();
- const saved=Array.isArray(lists.claude)?lists.claude:null;
+ const {saved}=pickerChoice(lists,client?.client_id||'claude-desktop');
  const picker=discoveryEligible(client||{client_id:'claude-desktop'});
  const inPicker=new Set(picker.map(m=>m.id));
  const excluded=[];
@@ -1217,6 +1227,13 @@ async function inference(req,res,b,client,format='chat'){const rid=id();const st
  const DEADLINE_MS=b.nika?.retry_budget_ms??Math.max(+setting('retry_budget_ms')||45000,(canon.tools&&canon.tools.length)?150000:0);
  let attemptsUsed=0;
  const hedgeMs=b.nika?.hedge_ms??(+setting('hedge_ms')||0);
+ // Rank only survivors of request-specific fit, budget, policy and router checks.
+ if(codingAuto&&b.model==='claude-hub-auto'){
+  const ranked=S2.filterCoding(cands,{needTokens:estIn+(b.max_tokens||b.max_output_tokens||512),
+   ctxOf:m=>{const h=H.healthOf(db,m.id),r=HUB2.routeState(db,m.id)||{};
+    return {health:h.status,healthProof:h.proof,okCount:r.ok_count||0,failCount:r.fail_count||0,latencyMs:h.latency_ms};}});
+  cands=ranked.list;
+ }
  const orderedPool=(exactId&&!fallbackAllowed)?cands.slice(0,1):S2.interleaveProviders(cands);
  const pool=orderedPool.slice(0,(canon.tools&&canon.tools.length)?60:36);
  const untriedEligible=Math.max(0,orderedPool.length-pool.length); /* B6 not exhaustion */
@@ -1438,7 +1455,7 @@ route('GET','/openapi.json',(req,res)=>send(res,200,require('./openapi')));
 route('GET','/v1/models',(req,res)=>{const client=requireScope(req,res,'models','inference');if(!client)return;
  const cls=classificationFor(client,undefined,{user:'.'},req.headers['x-nika-classification']);
  const visible=filterAllowed(candidateStages('claude-hub-auto',cls,'auto:free-first','chat',{tokens_in:1,tokens_out:1}).list,client,1,1);
- const firstReady=visible.find(m=>(GW.effectiveClass(m)==='free'||(localOnlyEnforced(cls)&&isLocalModel(m)))&&!codingBlock(m)&&codingToolTest(m,8000).ok);
+ const firstReady=S2.filterCoding(visible,{needTokens:9024}).list.find(m=>(GW.effectiveClass(m)==='free'||(localOnlyEnforced(cls)&&isLocalModel(m)))&&codingReady(m));
  const ready=!!firstReady;const selected=discoveryEligible(client); const eligible=selected.filter(m=>!m._blocked_reason&&visible.some(x=>x.id===m.id));
  const hasLocal=eligible.some(m=>isLocalModel(m));
  const virtual=[];
@@ -1957,21 +1974,28 @@ route('GET','/api/diagnostics/last-attempts',(req,res)=>{
   model_id:r.model_id,status:r.status,error:String(r.error||'').slice(0,200),
   latency_ms:r.latency_ms,at:r.at,requested_model:r.requested_model,
   request_status:r.request_status}))});});
-route('GET','/api/client-model-lists',(req,res)=>send(res,200,{ok:true,lists:clientModelLists(),diagnostics:pickerDiagnostics()}));
+route('GET','/api/client-model-lists',(req,res)=>send(res,200,{ok:true,lists:clientModelLists(),all_eligible:discoveryEligible({preview:true,all:true}).filter(m=>!m._blocked_reason).map(m=>m.id),coding_ready:discoveryEligible({client_id:'claude',preview:true}).filter(codingReady).map(m=>m.id),diagnostics:pickerDiagnostics()}));
 route('GET','/api/client-model-lists/diagnostics',(req,res)=>send(res,200,{ok:true,...pickerDiagnostics()}));
 route('POST','/api/client-model-lists',async(req,res)=>{const b=await body(req);
  if(!b.client_id)return err(res,400,'invalid_client','client_id required');
  const lists=clientModelLists();
- /* rc.106: one owner list for every Claude client/token identity. */
- const targets=String(b.client_id).startsWith('claude')?['claude','claude-desktop','claude-code']:[b.client_id];
- if(b.model_ids===null)for(const t of targets)delete lists[t];
- else if(Array.isArray(b.model_ids)){const sel=[...new Set(b.model_ids.map(String))].slice(0,2000);for(const t of targets)lists[t]=sel;}
- else return err(res,400,'invalid_list','model_ids array or null required');
+ const clients=['claude','claude-desktop','claude-code'];
+ if(!clients.includes(b.client_id))return err(res,400,'invalid_client','Choose a Claude client');
+ const mode=b.mode??(b.model_ids===null?'auto':'custom');
+ if(!['auto','coding','all','custom'].includes(mode)||(mode==='custom'&&!Array.isArray(b.model_ids)))
+  return err(res,400,'invalid_list','Select a valid mode and model list');
+ const targets=b.client_id==='claude'?clients:[b.client_id];
+ lists.modes=lists.modes||{};
+ for(const t of targets){
+  lists.modes[t]=mode;
+  if(mode==='custom')lists[t]=[...new Set(b.model_ids.map(String))].slice(0,2000);
+  else delete lists[t];
+ }
  db.prepare('INSERT OR REPLACE INTO settings VALUES(?,?)').run('client_model_lists',JSON.stringify(lists));
- audit('owner','client_model_list',b.client_id,b.model_ids===null?'reset-default-free':lists[targets[0]].length+' selected');
- const picker=discoveryEligible({client_id:'claude-desktop'});
- send(res,200,{ok:true,lists,applied_to:targets,selected_count:b.model_ids===null?null:lists[targets[0]].length,
-  picker_count:picker.length,picker_entries:picker.length+1,diagnostics:pickerDiagnostics(),picker_models:picker.map(m=>m.display_name||m.upstream_id)});});
+ audit('owner','client_model_list',b.client_id,mode==='custom'?lists[targets[0]].length+' selected':mode);
+ const picker=discoveryEligible({client_id:b.client_id}).filter(m=>!m._blocked_reason);
+ send(res,200,{ok:true,lists,applied_to:targets,selected_count:lists[b.client_id]?.length??null,
+  picker_count:picker.length,picker_entries:picker.length+1,diagnostics:pickerDiagnostics({client_id:b.client_id}),picker_models:picker.map(m=>m.display_name||m.upstream_id)});});
 route('GET','/api/routing/queue',(req,res)=>{const q=H.queue(db);
  const mode=HUB2.routerMode(db);
  let hub2=null;
@@ -3295,8 +3319,12 @@ try{db.prepare("DELETE FROM settings WHERE k IN ('port','gateway_port','endpoint
    release moves the feed, so the owner never re-configures a URL after an
    install. It is served from the owner's own repository, not from a
    development environment. A feed set in Settings & System still wins. */
-const DEFAULT_UPDATE_MANIFEST='https://github.com/ckgefane-blip/nika-hub-base44/releases/latest/download/update-manifest.json';
-const updateManifestUrl=()=>setting('update_manifest_url')||DEFAULT_UPDATE_MANIFEST;
+const DEFAULT_UPDATE_MANIFEST='https://github.com/ckgefane-blip/nika-hub-production/releases/latest/download/update-manifest.json';
+const updateManifestUrl=()=>{
+ const saved=setting('update_manifest_url');
+ const legacy=DEFAULT_UPDATE_MANIFEST.replace('/nika-hub-production/','/nika-hub-base44/');
+ return !saved||saved===legacy?DEFAULT_UPDATE_MANIFEST:saved;
+};
 route('GET','/api/update/check',async(req,res)=>{let chk=await W.checkUpdate(APP_VERSION,updateManifestUrl());
  /* rc.111: a stale saved feed URL must not block updates forever. If the
     saved feed fails but the built-in feed answers, use it and clear the

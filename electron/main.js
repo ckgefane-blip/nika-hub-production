@@ -45,12 +45,37 @@ else{
   saveStateTimer=setTimeout(()=>{fs.writeFile(stateFile(),JSON.stringify(b),()=>{});},400);} // rc.96: resize/move flood must not sync-block main
 
  /* rc.97: gateway in utility process; main only window/tray/menu. */
- let gatewayProc=null,gatewayReady=null,gatewayRestarts=[];
+ let gatewayProc=null,gatewayReady=null,gatewayRestarts=[],gatewayProof='';
+ const {ipcMain,safeStorage}=require('electron');
+ ipcMain.handle('nika-owner-secret',async(event,proof,action,username,password)=>{
+  const trusted=()=>win&&!win.isDestroyed()&&event.sender===win.webContents&&
+   event.senderFrame===win.webContents.mainFrame&&event.senderFrame.url.split('?')[0]===URL+'/'&&
+   gatewayProc&&gatewayProof&&proof===gatewayProof&&process.platform==='win32';
+  if(!trusted()||!safeStorage.isEncryptionAvailable())return false;
+  const file=path.join(app.getPath('userData'),'owner-login.dpapi');
+  if(action==='status')return fs.existsSync(file)?'saved':'available';
+  if(action==='clear'){fs.rmSync(file,{force:true});return true;}
+  if(action==='save'&&typeof username==='string'&&typeof password==='string'&&password.length){
+   const encrypted=safeStorage.encryptString(JSON.stringify({username,password}));
+   fs.writeFileSync(file+'.new',encrypted,{mode:0o600});
+   fs.renameSync(file+'.new',file);
+   return true;
+  }
+  if(action==='fill'&&fs.existsSync(file)){
+   const choice=await dialog.showMessageBox(win,{type:'question',buttons:['Cancel','Fill password'],
+    defaultId:0,cancelId:0,message:'Use the NIKA Hub password saved for this Windows account?'});
+   if(choice.response!==1||!trusted())return false;
+   const saved=JSON.parse(safeStorage.decryptString(fs.readFileSync(file)));
+   return saved.username===username?saved.password:false;
+  }
+  return false;
+ });
  function startGateway(port){
   if(gatewayReady)return gatewayReady;
   gatewayReady=new Promise((resolve,reject)=>{
    const entry=path.join(__dirname,'..','src','server-process.js');
-   const env={...process.env,PORT:String(port||process.env.PORT||8317)};
+   gatewayProof=require('node:crypto').randomBytes(32).toString('hex');
+   const env={...process.env,NIKA_LOGIN_PROOF:gatewayProof,PORT:String(port||process.env.PORT||8317)};
    let proc=null;
    try{proc=utilityProcess.fork(entry,[],{env,serviceName:'NIKA Hub Gateway',stdio:'pipe'});}
    catch(e){console.log('utilityProcess fork failed, child fallback',e.message);
@@ -84,18 +109,29 @@ else{
   });
   gatewayReady.catch(()=>{gatewayReady=null;});
   return gatewayReady;}
- async function restartGatewayProcess(){
-  const port=+new URL(URL).port;
+ let recovery;
+ function restartGatewayProcess(){
+  if(!recovery)recovery=reconnect().finally(()=>{recovery=null;});
+  return recovery;
+ }
+ async function reconnect(){
+  const port=+new globalThis.URL(URL).port;
   if(gatewayProc){try{gatewayProc.kill();}catch{}}
   gatewayProc=null;gatewayReady=null;
   await new Promise(r=>setTimeout(r,400));
   const info=await startGateway(port);
   if(info&&info.url)URL=info.url.replace('127.0.0.1','localhost');
+  const endpoint=URL.replace('localhost','127.0.0.1');
+  const health=await fetch(endpoint+'/healthz',{signal:AbortSignal.timeout(5000)});
+  if(!health.ok)throw Error('Gateway health check returned HTTP '+health.status);
+  if(win&&!win.isDestroyed()&&new globalThis.URL(win.webContents.getURL()||URL).origin!==URL)
+   await win.loadURL(URL+'/?v='+APP_VERSION);
+  if(info.fallback)notice('Gateway port changed','Update client connections to '+endpoint);
   return info;}
  function createWindow(){const st=loadState();
   win=new BrowserWindow({width:st.width||1400,height:st.height||900,x:st.x,y:st.y,
    title:'NIKA Hub v'+APP_VERSION,icon:ICON_PATH,autoHideMenuBar:false,
-   webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true}});
+   webPreferences:{preload:path.join(__dirname,'owner-preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
   applyWindowsIcon(win);
   win.loadURL(URL+'/?v='+APP_VERSION);
   /* rc.47: never leave a blank window. If the local page fails to
@@ -123,7 +159,7 @@ else{
    }catch{} unresponsiveShown=false;unresponsiveCooldownUntil=Date.now()+5*60*1000;});
   win.on('responsive',()=>{console.log('renderer responsive again');});
   win.webContents.on('console-message',(e)=>{try{if(e.level==='error')console.log('page error:',e.message);}catch{}});
-  win.webContents.setWindowOpenHandler(({url})=>{try{const u=new URL(url);if(u.protocol==='https:'||u.protocol==='http:')shell.openExternal(u.href);}catch{}return{action:'deny'};});
+  win.webContents.setWindowOpenHandler(({url})=>{try{const u=new globalThis.URL(url);if(u.protocol==='https:'||u.protocol==='http:')shell.openExternal(u.href);}catch{}return{action:'deny'};});
   win.on('close',e=>{saveState();if(!quitting){e.preventDefault();win.hide();}});
   win.on('resize',saveState);win.on('move',saveState);}
 
@@ -347,6 +383,17 @@ else{
   try{tray=new Tray(trayIcon());tray.setToolTip('NIKA Hub — private gateway for Jael');
    tray.setContextMenu(Menu.buildFromTemplate([
     {label:'Open NIKA Hub',click:openConsole},
+    {label:'Gateway diagnostics',click:async()=>{
+     const endpoint=URL.replace('localhost','127.0.0.1');
+     let result='No response within five seconds';
+     try{const response=await fetch(endpoint+'/healthz',{signal:AbortSignal.timeout(5000)});
+      result='HTTP '+response.status+(response.ok?' · Local gateway ready':' · Check gateway');}
+     catch(e){result=e.name==='TimeoutError'?'Timed out':'Connection failed';}
+     const choice=await dialog.showMessageBox(win,{title:'Gateway diagnostics',message:endpoint,
+      detail:result+'\\nGateway restarts in the last five minutes: '+gatewayRestarts.filter(t=>Date.now()-t<300000).length,
+      buttons:['Close','Restart Gateway'],defaultId:0,cancelId:0});
+     if(choice.response===1)await menuActions.restartGateway();
+    }},
     {label:'Check for updates',click:()=>checkUpdates(true)},
     {label:'Start Hub when I sign in',type:'checkbox',checked:(()=>{try{return app.getLoginItemSettings().openAtLogin}catch{return false}})(),click:(item)=>{try{app.setLoginItemSettings({openAtLogin:item.checked});}catch(e){}}},
     {type:'separator'},

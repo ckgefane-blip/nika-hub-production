@@ -501,9 +501,17 @@ function thSort(label, key) {
   return `<th><button type="button" class="th-sort${on ? ' on' : ''}" data-act="sort-model" data-key="${key}">${esc(label)}${on ? icon(ui.modelsDir === 1 ? 'arrowUp' : 'arrowDown', 11) : ''}</button></th>`
 }
 
+function pickerMode() {
+  const lists=state.clientModelLists||{}
+  return ui.listsMode || lists.modes?.[ui.listsClient] || (Array.isArray(lists[ui.listsClient]) || Array.isArray(lists.claude) ? 'custom':'auto')
+}
 function listsSelection() {
+  const mode=pickerMode()
+  if(mode==='coding') return state.codingReady || []
+  if(mode==='all') return state.allEligible || []
+
   if (Array.isArray(ui.listsSel)) return ui.listsSel
-  const saved = (state.clientModelLists || {})[ui.listsClient]
+  const saved = mode==='custom' ? (state.clientModelLists?.[ui.listsClient] ?? state.clientModelLists?.claude) : null
   if (Array.isArray(saved)) return saved.slice()
   return state.models.filter((m) => ((m.effectiveCapacityClass || m.capacityClass) === 'free' || (m.effectiveCapacityClass || m.capacityClass) === 'local') && (!m.modality || m.modality === 'chat')).map((m) => m.id)
 }
@@ -520,14 +528,15 @@ function modelsListsHtml() {
       <span data-s="min-width:0"><span class="ml-name">${esc(m.name)}</span><span class="ml-meta">${esc(providerName(m.provider))} \u00b7 ${esc(m.effectiveCapacityClass || m.capacityClass || 'unknown')} \u00b7 ${contextText(m.context)} \u00b7 ${priceText(m.priceIn)} / 1M in</span></span>
       <input type="checkbox" data-act="list-check" data-id="${esc(m.id)}"${sel.includes(m.id) ? ' checked' : ''} aria-label="Show ${esc(m.name)} in client select list"></label>`).join('')
   return `<section class="panel" data-s="margin-bottom:16px" aria-label="Client model select list">
-    ${panelHead('Choose Claude models \u2014 you determine the list', '1) Pick client. 2) Tick models. 3) Apply list, then reopen Claude picker. Tick exactly the models this client may pick. NIKA Hub Auto always stays on top. Only selected usable models appear in the client picker; blocked/non-chat never appear. Default (no saved list) = verified free shortlist first (max 10, max 4 per provider), then other free models. Rate-limited/cooled models stay listed with their state — they no longer vanish. Nothing changes until you Apply.', `<span class="row" data-s="gap:8px"><span class="chip">${sel.length} selected \u00b7 applies to all Claude clients</span><button type="button" class="btn btn-sm" data-act="models-lists">Close</button></span>`)}
+    ${panelHead('Choose Claude models \u2014 you determine the list', 'NIKA Hub Auto always stays on top. Auto chooses the strongest available verified model for each request within your limits. These settings control manual choices. Editing checkboxes switches to Custom.', `<span class="row" data-s="gap:8px"><span class="chip">${sel.length} selected \u00b7 ${ui.listsClient==='claude'?'both clients':ui.listsClient==='claude-code'?'Claude Code':'Claude Desktop'}</span><button type="button" class="btn btn-sm" data-act="models-lists">Close</button></span>`)}
     <div class="panel-pad">
       <div class="row wrap" data-s="gap:10px;margin-bottom:12px;align-items:center">
         <select class="select" id="listsClient" data-s="width:210px" aria-label="Client">${clientOpts.map(([id, name]) => `<option value="${esc(id)}"${ui.listsClient === id ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>
+        <select class="select" id="pickerMode" aria-label="Model visibility" data-s="width:235px">${[['auto','Auto · Best available'],['coding','Coding-ready only'],['all','All eligible models'],['custom','Custom selection']].map(([key,label])=>`<option value="${key}"${key===pickerMode()?' selected':''}>${label}</option>`).join('')}</select>
         <div class="input-icon" data-s="flex:1;min-width:200px">${icon('search', 15)}<input class="input" id="listsSearch" placeholder="Search models or providers\u2026" aria-label="Search select list" value="${esc(ui.listsQuery || '')}"></div>
         <button type="button" class="btn btn-sm" data-act="lists-select-all">Select all shown</button>
         <button type="button" class="btn btn-sm" data-act="lists-clear">Clear</button>
-        <button type="button" class="btn btn-sm" data-act="lists-reset">Reset to default free</button>
+        <button type="button" class="btn btn-sm" data-act="lists-reset">Reset to Auto</button>
         <button type="button" class="btn btn-sm" data-act="free-shortlist-refresh">Refresh free tiers</button>
         <button type="button" class="btn btn-sm" data-act="coding-tool-test">Test free models for coding</button>
         <button type="button" class="btn btn-sm" data-act="coding-tool-test-cancel">Cancel test</button>

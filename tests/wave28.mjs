@@ -8,7 +8,7 @@ ok('audit detail humanized',html.includes("k.replaceAll('_',' ')"));
 ok('logo helpers present',html.includes('function providerLogo')&&html.includes('function clientLogo')&&html.includes('function monogram'));
 ok('combo dropdown logos',html.includes('providerLogo(x.id,x.name,true)'));
 ok('agents logos',html.includes('clientLogo(c.id,c.name,true)'));
-ok('version 1.0.0-rc.120 visible',JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version==='1.0.0-rc.120'&&fs.readFileSync(new URL('../public/redesign/template.html',import.meta.url),'utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync(new URL('../src/redesign.js',import.meta.url),'utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
+ok('version 1.0.0-rc.121 visible',JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version==='1.0.0-rc.121'&&fs.readFileSync(new URL('../public/redesign/template.html',import.meta.url),'utf8').includes("window.__HUB_VERSION__ = '__NIKA_VERSION__'")&&fs.readFileSync(new URL('../src/redesign.js',import.meta.url),'utf8').includes("replaceAll('__NIKA_VERSION__', VERSION"));
 const {PRESETS}=createRequire(import.meta.url)('../src/catalog.js');
 const ids=PRESETS.map(p=>p[0]);
 const logoDir=path.join(root,'public/redesign/logos');
@@ -29,6 +29,6 @@ try{
  for(const u of ['/favicon.ico','/favicon.png','/app-icon.png','/logo-dark.png','/logo-light.png']){
   const r=await fetch(`http://127.0.0.1:${port}${u}`);ok('serves '+u,r.status===200);}
  const rt=await (await fetch(`http://127.0.0.1:${port}/nika/v1/runtime`)).json();
- ok('runtime version 1.0.0-rc.120',rt.version==='1.0.0-rc.120');
+ ok('runtime version 1.0.0-rc.121',rt.version==='1.0.0-rc.121');
 }finally{child.kill()}
 console.log(`wave28 ${pass} PASS ${fail} FAIL`);process.exit(fail?1:0);

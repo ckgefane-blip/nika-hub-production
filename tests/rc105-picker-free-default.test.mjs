@@ -9,7 +9,7 @@ for(const model of [
  ok(S1.categoryOf({...model,price_in:0,price_out:0})==='free',model.upstream_id+' zero price retains free tier')
 }
 ok(S1.categoryOf({provider_id:'google',upstream_id:'models/gemini-4-carbon',price_in:4,price_out:20})==='paid','carbon paid')
-ok(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url))).version==='1.0.0-rc.120','rc105')
+ok(JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url))).version==='1.0.0-rc.121','rc105')
 const v=fs.readFileSync(new URL('../public/redesign/app/10-views-core.js',import.meta.url),'utf8')
 ok(v.includes('Choose Claude models'),'discoverable button');ok(v.includes('effectiveCapacityClass'),'effective tick default')
 console.log('rc105-picker-free-default',n,'PASS')
