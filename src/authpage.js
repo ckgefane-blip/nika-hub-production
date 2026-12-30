@@ -117,9 +117,9 @@ function render(opts) {
   .field-gap{margin-top:12px}
   @media (max-width:520px){.card{padding:24px 16px 16px}}
 #passwordBox{position:relative}#passwordBox input{padding-right:48px}
-#showPass{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#345468;width:40px;height:38px;padding:6px;margin:0;cursor:pointer}
-#saveRow{margin:0 0 16px;font-size:14px}#saveRow input{width:16px;height:16px;vertical-align:middle;accent-color:#108a7f}
-#fillPass{background:none;border:0;color:#09665e;text-decoration:underline;padding:4px;width:auto;cursor:pointer}
+#showPass{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#2A3A4A;width:40px;height:38px;padding:6px;margin:0;cursor:pointer}
+#saveRow{margin:0 0 16px;font-size:13px}#saveRow input{width:16px;height:16px;vertical-align:middle;accent-color:#0FA890}
+#fillPass{background:none;border:0;color:#0B1F33;text-decoration:underline;padding:4px;width:auto;cursor:pointer}
 </style>
 </head>
 <body>
