@@ -67,7 +67,7 @@ try{
     const sha=crypto.createHash('sha256').update(payload).digest('hex');
     const feed=http.createServer((req,res)=>{
       if(req.url==='/manifest.json'){res.writeHead(200,{'Content-Type':'application/json'});
-        return res.end(JSON.stringify({version:'1.0.0-rc.120',download_url:`http://127.0.0.1:${feed.address().port}/setup.exe`,sha256:sha,size:payload.length,notes:'mock'}));}
+        return res.end(JSON.stringify({version:'1.0.0-rc.121',download_url:`http://127.0.0.1:${feed.address().port}/setup.exe`,sha256:sha,size:payload.length,notes:'mock'}));}
       res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':payload.length});
       let off=0;const iv=setInterval(()=>{const n=Math.min(256*1024,payload.length-off);
         res.write(payload.subarray(off,off+n));off+=n;

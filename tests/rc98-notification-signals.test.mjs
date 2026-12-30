@@ -30,7 +30,7 @@ const cds = JSON.parse(db.prepare("SELECT v FROM settings WHERE k='model_cooldow
 ok(cds['prov/gone'] && cds['prov/gone'].until > Date.now(), 'vanished model benched in cooldowns')
 // consent gates never auto-apply
 HUB2.notify(db, { kind: 'free_model_available', title: 'New free model available: x', dedupe_key: 'f:1' })
-HUB2.notify(db, { kind: 'update_available', title: 'Update available: 1.0.0-rc.120', dedupe_key: 'update:1.0.0-rc.120' })
+HUB2.notify(db, { kind: 'update_available', title: 'Update available: 1.0.0-rc.121', dedupe_key: 'update:1.0.0-rc.121' })
 // advisory/catalog logged, expiry acted (draw earliest-expiry first)
 HUB2.notify(db, { kind: 'brain', title: 'Approve Groq?', dedupe_key: 'b:1' })
 HUB2.notify(db, { kind: 'official_page_changed', title: 'page changed', dedupe_key: 'p:1' })
