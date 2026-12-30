@@ -1,0 +1,44 @@
+name: Repack rc119 with its original application icon
+on:
+  push:
+    branches: [codex/rc119-icon-only]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: nika-ai-hub-windows-installer-1.0.0-rc.119
+          run-id: 52595249266
+          github-token: ${{ github.token }}
+          path: input
+      - name: Reuse verified Windows payload and override only MUI icon
+        run: |
+          set -euo pipefail
+          exe=NIKA-AI-HUB-Setup-1.0.0-rc.119.exe
+          echo "79d4cdf8139e1bec31972d1b4e39ae8f796a01a14cf7456749f7e8678d81d345  input/$exe" | sha256sum -c -
+          7z x "input/$exe" -oextracted -y >/dev/null
+          mv 'extracted/$_15_' payload
+          echo '6a26c6f66ee3b6c18c0d0a3fca05549339a8e4590b7f47cb9696e4f447158e19  payload/resources/app.asar.unpacked/electron/icon.ico' | sha256sum -c -
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends nsis
+          makensis -VERSION
+          node scripts/restore-assets.mjs
+          mkdir release
+          cd electron
+          sed -i 's/^!define ESTIMATEDSIZE_KB 371185/!define ESTIMATEDSIZE_KB 371120/' installer.nsi
+          ln -sf lang/Yoruba.nlf 'lang\Yoruba.nlf'
+          makensis -V2 "-DUNPACKED=$PWD/../payload" "-DICON=$PWD/../payload/resources/app.asar.unpacked/electron/icon.ico" "-DOUTFILE=$PWD/../release/$exe" installer.nsi
+          cd ..
+          7z x "release/$exe" -ocheck -y >/dev/null
+          diff -qr payload 'check/$_15_'
+          sha256sum "release/$exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc119-original-icon
+          path: release/*.exe
+          compression-level: 0
